@@ -19,7 +19,7 @@ export function createSky(scene, renderer, low) {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat); mesh.frustumCulled = false; mesh.renderOrder = -10; mesh.matrixAutoUpdate = false; scene.add(mesh);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat); mesh.frustumCulled = false; mesh.renderOrder = 90; /* last: only the pixels nothing else covers */ mesh.matrixAutoUpdate = false; scene.add(mesh);
   /* mountains: Spring range west, Sunrise and Frenchman east */
   const r = rng(4), ph = Array.from({ length: 9 }, () => r() * 6.28), pos = [], uv = [], idx = [], N = 360; const H = (a) => { const w = Math.max(0, Math.cos(a - Math.PI)), e = Math.max(0, Math.cos(a - 0.15)); let h = 0.22 + w * 1.15 + Math.pow(e, 3) * 0.7, k = 1; for (let i = 0; i < 9; i++) { h += Math.abs(Math.sin(a * (3 + i * 4.7) + ph[i])) * 0.34 / k * (0.35 + w + e * 0.7); k *= 1.45; } return h * 330; };
   for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, R = 8200, h = H(a % (Math.PI * 2)); pos.push(Math.cos(a) * R, -60, Math.sin(a) * R, Math.cos(a) * R * 1.05, h, Math.sin(a) * R * 1.05); uv.push(a * 20, 0, a * 20, 1); if (i < N) { const q = i * 2; idx.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } }
@@ -28,7 +28,7 @@ export function createSky(scene, renderer, low) {
     void main(){ float g=n(vec2(u.x*2.2+u.y*3.,u.y*2.))*.5+n(vec2(u.x*6.-u.y*7.,u.y*5.))*.35+n(u*vec2(19.,12.))*.15; float lit=max(0.,.35+.65*dot(normalize(vec3(-p.x,900.,-p.z)),uSunDir)); vec3 rock=mix(vec3(.20,.13,.11),vec3(.46,.32,.25),g)*(uS*uSun*.42*lit+uTop*.35); vec3 c=mix(rock,mix(uHor,uTop,.22)*.92,.60); gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` }); const mt = new THREE.Mesh(mg, mm); mt.frustumCulled = false; mt.matrixAutoUpdate = false; mt.renderOrder = -9; scene.add(mt);
+    }` }); const mt = new THREE.Mesh(mg, mm); mt.frustumCulled = false; mt.matrixAutoUpdate = false; mt.renderOrder = 80; scene.add(mt);
   const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x886644, 1); sun.castShadow = true; const S = sun.shadow; S.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); const ext = low ? 95 : 150; Object.assign(S.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 20, far: 900 }); S.bias = -0.0008; S.normalBias = 0.2; scene.add(sun, sun.target, hemi); scene.fog = new THREE.FogExp2(0xffffff, 0.00018);
   const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), em = new THREE.Mesh(mesh.geometry, mat), gr = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2).translate(0, -0.08, 0), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); em.frustumCulled = false; em.renderOrder = -1; es.add(em, gr); /* neon seen in glass at night */
   const nb = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.22, 24, 1, true).translate(0, 0.05, 0), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, uniforms: { n: G.uNight }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform float n; void main(){ float k=floor(u.x*34.); float r=fract(sin(k*12.9)*43758.); vec3 c=.5+.5*cos(6.28*(r+vec3(0.,.33,.67))); gl_FragColor=vec4(mix(c,vec3(1.,.7,.4),.55)*1.5*step(.35,r)*step(u.y,.3+.7*r),n*.8); }' })); es.add(nb);

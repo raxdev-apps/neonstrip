@@ -1,3 +1,4 @@
+"""Old against new, shot by shot: python3 tools/compare.py <root folder> <quality>"""
 import http.server,threading,functools,sys,statistics as st
 from playwright.sync_api import sync_playwright
 http.server.SimpleHTTPRequestHandler.log_message=lambda *a:None
