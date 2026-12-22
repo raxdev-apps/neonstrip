@@ -16,7 +16,7 @@ export function createPost(renderer) {
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }`, { t: { value: main.texture }, b: { value: lv[0].texture }, bl: { value: 0.2 } });
-  return { fin,
+  return { fin, main,
     size(w, h) { main.setSize(w, h); lv.forEach((r, i) => r.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2)))); },
     render(scene, c) {
       renderer.setRenderTarget(main); renderer.render(scene, c); const ac = renderer.autoClear; let src = main;
