@@ -2,7 +2,7 @@
    table: a texture holds every vertex of every adult, each instance picks its row. Joints turn in the vertex shader,
    so hundreds of walkers are two draw calls. Model in metres, facing +z. */
 import * as THREE from 'three';
-import { G, LIGHT, rng } from './common.js';
+import { G, LIGHT, rng, LOD } from './common.js';
 export const ACT = { idle: 0, walk: 1, run: 2, photo: 8, wave: 10, talk: 15, text: 19 };
 const SKIN = [0xeec1a2, 0xdba67f, 0xc48a60, 0xa66f49, 0x74492f, 0x4e3021], HAIR = [0x1c130e, 0x38241a, 0x5f4029, 0xa88350, 0x120f10, 0xa3a09c, 0x7a3a1e];
 const B = { long: 1, skirt: 2, sleeves: 4, cap: 8, hat: 16, shades: 32, pack: 64, purse: 128, beard: 256, belt: 512 };
@@ -89,13 +89,13 @@ export function createPeople(scene, few, DATA, plain) {
     const m = new THREE.InstancedMesh(g, patch(std ? new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, envMapIntensity: 0.8 }) : new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })), n); m.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), 1); m.castShadow = hi || (name === 'lo' && !few); if (name === 'lo') m.onBeforeShadow = () => { m._n = m.count; if (G.uNight.value > 0.9) m.count = 0; }, m.onAfterShadow = () => { m.count = m._n; }; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m);
     return { m, n, k: 0, M: m.instanceMatrix.array, a: ['aPose', 'aTop', 'aLow', 'aLook'].map((k) => g.attributes[k]) };
   });
-  let cx = 0, cy = 0, cz = 0, near = 0, mid2 = 0, fx = 0, fz = 0;
+  let cx = 0, cy = 0, cz = 0, near = 0, mid2 = 0, fx = 0, fz = 0, side = 2;
   return {
     sets: sets.map((s) => s.m),
-    begin(cam) { for (const s of sets) s.k = 0; cx = cam.position.x; cy = cam.position.y; cz = cam.position.z; const e = cam.matrixWorld.elements; fx = -e[8]; fz = -e[10]; near = few ? 13 * 13 : 24 * 24; mid2 = few ? 28 * 28 : 46 * 46; },
+    begin(cam) { LOD.set(cam); for (const s of sets) s.k = 0; cx = cam.position.x; cy = cam.position.y; cz = cam.position.z; const e = cam.matrixWorld.elements; fx = -e[8]; fz = -e[10]; near = few ? 13 * 13 : (24 * LOD.k) ** 2; mid2 = few ? 28 * 28 : (46 * LOD.k) ** 2; side = 1.5 + (few || G.uNight.value > 0.9 ? 0 : 5); },
     /* one person: place, heading, action, phase, how strongly, look, scale. People well behind the camera are left out */
     put(x, y, z, ry, act, ph, amt, l, sc = 1) {
-      const dx = x - cx, dz = z - cz, d = dx * dx + (y - cy) ** 2 + dz * dz; if (d > 36 && dx * fx + dz * fz < -2) return false; let s = d < near && sets[0].k < sets[0].n ? sets[0] : d < mid2 && sets[1].k < sets[1].n ? sets[1] : sets[2]; if (s.k >= s.n) return false; const i = s.k++, o = i * 16, c = Math.cos(ry) * sc, q = Math.sin(ry) * sc, M = s.M, [P, T, W, K] = s.a, j = i * 4;
+      const dx = x - cx, dz = z - cz, d = dx * dx + (y - cy) ** 2 + dz * dz; if (d > 36 && dx * fx + dz * fz < -2) return false; if (d > 30 && !LOD.see(x, z, side)) return false; let s = d < near && sets[0].k < sets[0].n ? sets[0] : d < mid2 && sets[1].k < sets[1].n ? sets[1] : sets[2]; if (s.k >= s.n) return false; const i = s.k++, o = i * 16, c = Math.cos(ry) * sc, q = Math.sin(ry) * sc, M = s.M, [P, T, W, K] = s.a, j = i * 4;
       M[o] = c; M[o + 1] = 0; M[o + 2] = -q; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = sc; M[o + 6] = 0; M[o + 7] = 0; M[o + 8] = q; M[o + 9] = 0; M[o + 10] = c; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1;
       let a = P.array; a[j] = act; a[j + 1] = ph % 6283.18; a[j + 2] = amt; a[j + 3] = l.seed; a = T.array; a[j] = l.top.r; a[j + 1] = l.top.g; a[j + 2] = l.top.b; a[j + 3] = l.skin; a = W.array; a[j] = l.low.r; a[j + 1] = l.low.g; a[j + 2] = l.low.b; a[j + 3] = l.hair; a = K.array; a[j] = l.who; a[j + 1] = l.bits; a[j + 2] = l.style; a[j + 3] = l.pat; return true;
     },
