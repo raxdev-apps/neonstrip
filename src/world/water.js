@@ -19,7 +19,7 @@ export function createLake(scene, D, T, sky, LY) {
     }` })); m.matrixAutoUpdate = false; scene.add(m);
   /* asks the graphics chip whether any pixel of the lake was really seen; the answer comes a few frames later, without waiting */
   let qu = null, busy = false; const eye = { seen: true, t: 0 }; m.renderOrder = 70;
-  m.onBeforeRender = (R) => { const gl = R.getContext(); if (busy && gl.getQueryParameter(qu, gl.QUERY_RESULT_AVAILABLE)) { if (gl.getQueryParameter(qu, gl.QUERY_RESULT)) eye.t = G.uT.value; eye.seen = G.uT.value - eye.t < 2; busy = false; } if (busy) return; qu ||= gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, qu); eye.open = true; };
+  m.onBeforeRender = (R) => { const gl = R.getContext(); if (busy && gl.getQueryParameter(qu, gl.QUERY_RESULT_AVAILABLE)) { if (gl.getQueryParameter(qu, gl.QUERY_RESULT)) eye.t = G.uT.value; eye.seen = G.uT.value - eye.t < 0.6; busy = false; } if (busy) return; qu ||= gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, qu); eye.open = true; };
   m.onAfterRender = (R) => { if (!eye.open) return; const gl = R.getContext(); gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); eye.open = false; busy = true; };
 
   /* nozzles sorted into the long arc, two big rings and two small rings */

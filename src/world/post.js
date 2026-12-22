@@ -34,7 +34,7 @@ export function createPost(renderer, wide = 0, samples = 4) {
 export function createMirror(renderer) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), mc = new THREE.PerspectiveCamera(), clip = new THREE.Vector4(), q = new THREE.Vector4(), pl = new THREE.Plane(), N = new THREE.Vector3(0, 1, 0), O = new THREE.Vector3(0, -0.93, 0), LY = -0.95, look = new THREE.Vector3(), t = new THREE.Vector3(), clear = new THREE.Color();
   return {
-    rt, size(w, h) { if (rt.width === Math.max(2, w * .5 | 0) && rt.height === Math.max(2, h * .5 | 0)) return; rt.setSize(Math.max(2, w * .5 | 0), Math.max(2, h * .5 | 0)); },
+    rt, size(w, h) { const x = Math.max(2, w * 0.4 | 0), y = Math.max(2, h * 0.4 | 0); if (rt.width !== x || rt.height !== y) rt.setSize(x, y); },
     render(scene, c, hide) {
       mc.position.copy(c.position); mc.position.y = 2 * LY - c.position.y; c.getWorldDirection(look); t.copy(c.position).add(look); t.y = 2 * LY - t.y; mc.up.set(0, 1, 0); mc.near = c.near; mc.far = c.far; mc.fov = c.fov; mc.aspect = c.aspect; mc.lookAt(t); mc.updateMatrixWorld(); mc.projectionMatrix.copy(c.projectionMatrix); mc.matrixWorldInverse.copy(mc.matrixWorld).invert();
       pl.setFromNormalAndCoplanarPoint(N, O).applyMatrix4(mc.matrixWorldInverse); clip.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const p = mc.projectionMatrix.elements;   // cut everything below the surface
