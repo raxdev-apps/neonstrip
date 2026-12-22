@@ -1,0 +1,42 @@
+/* Optional finish for strong devices: HDR buffer, soft bloom from sun, foam and lamps, film grade.
+   And the mirror image of the village for calm water. */
+import * as THREE from 'three';
+
+const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+const VS = 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const pass = (fs, U) => { const s = new THREE.Scene(), m = new THREE.Mesh(tri, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false })); m.frustumCulled = false; s.add(m); return { s, U, m }; };
+
+export function createPost(renderer) {
+  const o = { type: THREE.HalfFloatType, depthBuffer: false }, main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), lv = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, o));
+  const down = pass(`varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float first; void main(){ vec3 c=texture2D(t,u).rgb*.25; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i&1)==0?-1.:1.); c+=texture2D(t,u+o*px*1.1).rgb*.1875; }
+    if(first>.5){ if(!(c.r+c.g+c.b<1e4)) c=vec3(0.); c=min(c,vec3(10.)); float b=max(c.r,max(c.g,c.b)); c*=smoothstep(1.0,2.6,b); } gl_FragColor=vec4(c,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
+  const up = pass(`varying vec2 u; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i&1)==0?-1.:1.); c+=texture2D(t,u+o*px).rgb*.25; } gl_FragColor=vec4(c,.7); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
+  up.m.material.blending = THREE.CustomBlending; up.m.material.blendSrc = THREE.SrcAlphaFactor; up.m.material.blendDst = THREE.OneFactor; up.m.material.transparent = true;
+  const fin = pass(`varying vec2 u; uniform sampler2D t,b; uniform float bl; void main(){ vec3 c=texture2D(t,u).rgb+texture2D(b,u).rgb*bl; vec2 q=u-.5; c*=1.-dot(q,q)*.34; gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }`, { t: { value: main.texture }, b: { value: lv[0].texture }, bl: { value: 0.2 } });
+  return { fin,
+    size(w, h) { main.setSize(w, h); lv.forEach((r, i) => r.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2)))); },
+    render(scene, c) {
+      renderer.setRenderTarget(main); renderer.render(scene, c); const ac = renderer.autoClear; let src = main;
+      for (let i = 0; i < 4; i++) { down.U.t.value = src.texture; down.U.px.value.set(1 / src.width, 1 / src.height); down.U.first.value = i ? 0 : 1; renderer.setRenderTarget(lv[i]); renderer.render(down.s, cam); src = lv[i]; }
+      renderer.autoClear = false; for (let i = 3; i > 0; i--) { up.U.t.value = lv[i].texture; up.U.px.value.set(1 / lv[i].width, 1 / lv[i].height); renderer.setRenderTarget(lv[i - 1]); renderer.render(up.s, cam); }
+      renderer.autoClear = ac; renderer.setRenderTarget(null); renderer.render(fin.s, cam);
+    }
+  };
+}
+
+export function createMirror(renderer) {
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), mc = new THREE.PerspectiveCamera(), clip = new THREE.Vector4(), q = new THREE.Vector4(), pl = new THREE.Plane(), N = new THREE.Vector3(0, 1, 0), O = new THREE.Vector3(0, -0.93, 0), LY = -0.95, look = new THREE.Vector3(), t = new THREE.Vector3(), clear = new THREE.Color();
+  return {
+    rt, size(w, h) { rt.setSize(Math.max(2, w * .5 | 0), Math.max(2, h * .5 | 0)); },
+    render(scene, c, hide) {
+      mc.position.copy(c.position); mc.position.y = 2 * LY - c.position.y; c.getWorldDirection(look); t.copy(c.position).add(look); t.y = 2 * LY - t.y; mc.up.set(0, 1, 0); mc.near = c.near; mc.far = c.far; mc.fov = c.fov; mc.aspect = c.aspect; mc.lookAt(t); mc.updateMatrixWorld(); mc.projectionMatrix.copy(c.projectionMatrix); mc.matrixWorldInverse.copy(mc.matrixWorld).invert();
+      pl.setFromNormalAndCoplanarPoint(N, O).applyMatrix4(mc.matrixWorldInverse); clip.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const p = mc.projectionMatrix.elements;   // cut everything below the surface
+      q.set((Math.sign(clip.x) + p[8]) / p[0], (Math.sign(clip.y) + p[9]) / p[5], -1, (1 + p[10]) / p[14]); clip.multiplyScalar(2 / clip.dot(q)); p[2] = clip.x; p[6] = clip.y; p[10] = clip.z + 1; p[14] = clip.w; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert();
+      const vis = hide.map((m) => m.visible); hide.forEach((m) => { m.visible = false; }); renderer.getClearColor(clear); const al = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, mc); renderer.setRenderTarget(null); renderer.setClearColor(clear, al); hide.forEach((m, i) => { m.visible = vis[i]; });
+    }
+  };
+}

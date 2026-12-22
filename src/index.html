@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Neon Strip</title>
+<meta name="claude:search" content="Neon Strip is an open-world 3D city game set on a real map of the Las Vegas Strip. Walk, drive, cross the footbridges, watch the fountains dance and find the viewpoints, by day or under neon. Version 0.1 covers one block around the lake. A driving and walking sandbox by RAXDEV, also known as a Vegas free roam game.">
+<meta name="description" content="Open-world 3D city game on a real map of Las Vegas. By RAXDEV.">
+<meta name="theme-color" content="#160f22">
+<!-- @head -->
+<style>/* @css */</style>
+</head>
+<body>
+<div id="world"></div>
+<div id="hud" hidden>
+  <div id="stat" class="g"><b id="h-cash">$250</b><span><i id="h-sun"></i><em id="h-time">17:40</em></span></div>
+  <button id="goal" class="g"></button>
+  <div id="right"><canvas id="mini" width="232" height="232" aria-label="Mapa"></canvas>
+    <button class="ib g" data-a="menu" aria-label="Meni"></button><button class="ib g" data-a="hour" aria-label="Čas dneva"></button><button class="ib g" data-a="drone" aria-label="Pogled iz zraka"></button><button class="ib g" data-a="photo" aria-label="Foto način"></button></div>
+  <div id="stick"><i></i></div>
+  <div id="speedo" hidden><b>0</b><span>mph</span></div>
+  <div id="btns"><button id="b-act" class="g" hidden></button><button id="b-run" class="rb g" data-h="run"></button><button id="b-brk" class="rb g" data-h="brk" hidden></button></div>
+</div>
+<button id="unphoto" class="g" hidden></button>
+<div id="toast" aria-live="polite"></div>
+<div id="sheet" hidden></div>
+<section id="title"><div class="tt"><h1><span>Neon</span> <span>Strip</span></h1><p id="t-line"></p>
+  <div id="t-load"><i></i></div><div id="t-go" hidden><div class="who"><button data-w="f"></button><button data-w="m"></button></div><button id="play"></button></div></div>
+  <footer><a href="https://raxdev-apps.github.io/" target="_blank" rel="noopener">by RAXDEV</a><span id="t-osm"></span></footer></section>
+<!-- @js -->
+</body>
+</html>

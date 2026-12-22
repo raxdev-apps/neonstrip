@@ -1,0 +1,39 @@
+/* Shared light, uniforms and small geometry helpers. 1 unit = 1 metre, +x east, +z south. */
+import * as THREE from 'three';
+export const G = { uNight: { value: 0 }, uT: { value: 0 }, uLM: { value: null }, uSH: { value: null }, uB: { value: new THREE.Vector4() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uWarm: { value: 0 }, uShow: { value: 0 } };
+export const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const LIGHT = `uniform float uNight,uT; uniform sampler2D uLM,uSH; uniform vec4 uB; varying vec3 vWp;
+  vec3 cityGlow(vec3 p){ vec2 u=(p.xz-uB.xy)*uB.zw; vec2 e=step(vec2(0.),u)*step(u,vec2(1.)); vec3 c=texture2D(uLM,vec2(u.x,1.-u.y)).rgb; return c*c*2.2*e.x*e.y; }
+  float contact(vec3 p){ vec2 u=(p.xz-uB.xy)*uB.zw; vec2 e=step(vec2(0.),u)*step(u,vec2(1.)); return mix(1.,texture2D(uSH,vec2(u.x,1.-u.y)).r,e.x*e.y); }`;
+const WP = `\n vec4 wq=vec4(transformed,1.);\n #ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n #endif\n vWp=(modelMatrix*wq).xyz;`;
+/* every city material goes through here: it receives the baked night light and, on the ground, soft contact shade */
+export function lit(m, o = {}) {
+  const key = 'lit' + (o.key || ''); m.customProgramCacheKey = () => key;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, G, o.uniforms || {});
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vWp;' + (o.vh || '')).replace('#include <project_vertex>', (o.v || '') + WP + '\n#include <project_vertex>');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + LIGHT + (o.fh || ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.color || ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.rough || ''))
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.metal || ''))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.normal || ''))
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.ground ? 'diffuseColor.rgb*=contact(vWp);' : '') + ` totalEmissiveRadiance+=diffuseColor.rgb*cityGlow(vWp)*uNight*${(o.glow ?? 1).toFixed(2)}*exp(-max(vWp.y,0.)*.045);\n` + (o.emit || ''));
+  };
+  return m;
+}
+/* collects triangles, then becomes one mesh */
+export class Bag {
+  constructor(extra = {}) { this.p = []; this.n = []; this.u = []; this.c = []; this.x = {}; this.xs = extra; for (const k in extra) this.x[k] = []; }
+  tri(a, b, c, n, ua, ub, uc, col, ex) { this.p.push(...a, ...b, ...c); this.n.push(...n, ...n, ...n); this.u.push(...ua, ...ub, ...uc); for (let i = 0; i < 3; i++) { this.c.push(col[0], col[1], col[2]); for (const k in this.xs) this.x[k].push(...ex[k]); } }
+  quad(a, b, c, d, n, uv, col = [1, 1, 1], ex) { this.tri(a, b, c, n, uv[0], uv[1], uv[2], col, ex); this.tri(a, c, d, n, uv[0], uv[2], uv[3], col, ex); }
+  geo(g, col = [1, 1, 1], ex) { g = g.index ? g.toNonIndexed() : g; const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); this.c.push(col[0], col[1], col[2]); for (const k in this.xs) this.x[k].push(...ex[k]); } return this; }
+  box(x, y, z, w, h, d, ry = 0, col, ex) { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y + h / 2, z); return this.geo(g, col, ex); }
+  build() { const g = new THREE.BufferGeometry(), f = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('color', f(this.c, 3)); for (const k in this.xs) g.setAttribute(k, f(this.x[k], this.xs[k])); return g; }
+}
+export const area2 = (r) => { let a = 0; for (let i = 0, n = r.length / 2; i < n; i++) { const j = (i + 1) % n; a += r[i * 2] * r[j * 2 + 1] - r[j * 2] * r[i * 2 + 1]; } return a / 2; };
+/* walls of a ring: calls f(x0,z0,x1,z1,nx,nz,len,distance) with the normal pointing out of the solid */
+export function walls(r, hole, f) { const s = (area2(r) > 0 ? 1 : -1) * (hole ? -1 : 1); let d = 0; for (let i = 0, n = r.length / 2; i < n; i++) { const j = (i + 1) % n, x0 = r[i * 2], z0 = r[i * 2 + 1], x1 = r[j * 2], z1 = r[j * 2 + 1], L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.02) continue; f(x0, z0, x1, z1, (z1 - z0) / L * s, -(x1 - x0) / L * s, L, d); d += L; } }
+export function offset(r, d) { const n = r.length / 2, s = area2(r) > 0 ? 1 : -1, o = []; for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; let ax = r[i * 2] - r[a * 2], az = r[i * 2 + 1] - r[a * 2 + 1], bx = r[b * 2] - r[i * 2], bz = r[b * 2 + 1] - r[i * 2 + 1]; const A = Math.hypot(ax, az) || 1, B = Math.hypot(bx, bz) || 1; const n1x = az / A * s, n1z = -ax / A * s, n2x = bz / B * s, n2z = -bx / B * s; let mx = n1x + n2x, mz = n1z + n2z; const k = Math.max(0.45, (mx * n1x + mz * n1z)); o.push(r[i * 2] + mx / k * d, r[i * 2 + 1] + mz / k * d); } return o; }
+export function canvasTex(w, h, draw, o = {}) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = o.raw ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 8; if (o.wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+export const flat = (t, y, uvs = 1) => { const n = t.v.length / 2, p = new Float32Array(n * 3), u = new Float32Array(n * 2), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = t.v[i * 2]; p[i * 3 + 1] = y; p[i * 3 + 2] = t.v[i * 2 + 1]; u[i * 2] = t.v[i * 2] * uvs; u[i * 2 + 1] = -t.v[i * 2 + 1] * uvs; N[i * 3 + 1] = 1; } const I = t.i.slice(); for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2], q = (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2]) - (p[c * 3] - p[a * 3]) * (p[b * 3 + 2] - p[a * 3 + 2]); if (q > 0) { I[i + 1] = c; I[i + 2] = b; } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); g.setIndex(I); return g; };
