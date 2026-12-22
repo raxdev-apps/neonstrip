@@ -26,7 +26,7 @@ export function createBlocks(scene, W, S, base, low, ver) {
       if (all) while (jobs.length) jobs.shift()();
       if (!n && drop.length) { const m = drop.shift(); scene.remove(m); m.geometry.dispose(); m.dispose?.(); }
       if (!busy && !up.length && !jobs.length) { let best = null; for (const b of Object.values(B)) { const d = dist(b, x, z); if (b.on === 0 && d < NEAR && !(b.wait > performance.now()) && (!best || d < best.d)) best = { b, d }; else if (b.on === 2 && d > FAR) { off(b); break; } } if (best) start(best.b); }
-      if (Math.hypot(x - lx, z - lz) > 10 || n) { lx = x; lz = z; for (const m of small) { const s = m.boundingSphere || m.geometry.boundingSphere; if (s) m.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (low ? 260 : 420); } }
+      if (Math.hypot(x - lx, z - lz) > 10 || n) { lx = x; lz = z; for (const m of small) { const s = m.boundingSphere || m.geometry.boundingSphere; if (!s) continue; const d = Math.hypot(s.center.x - x, s.center.z - z) - s.radius; m.visible = d < (low ? 260 : 420); m.userData.cast ??= m.castShadow; m.castShadow = m.userData.cast && d < 55; /* the shadow of a bollard is nothing from afar */ } }
     },
     /* waits until everything around a place is there: for the first start and for jumps */
     async ready(x, z) { hold++; try { for (let i = 0; i < 3000; i++) { this.update(x, z, true); if (!this.busy && !Object.values(B).some((b) => b.on === 0 && dist(b, x, z) < NEAR && !(b.wait > performance.now()))) return; await new Promise((r) => setTimeout(r, 20)); } } finally { hold--; } }
