@@ -35,12 +35,12 @@ export function shopTex(low) {
       () => { doll(90, 286, '#3f5a48', '#d9cbb8'); doll(420, 284, '#30406a', '#30406a'); table(180, 160, 70, '#d8cbb8'); for (let i = 0; i < 4; i++) { g.fillStyle = pick(CLOTH); g.fillRect(194 + i * 36, 384 - 100, 28, 30); g.strokeStyle = '#caa050'; g.lineWidth = 3; g.beginPath(); g.arc(208 + i * 36, 284, 9, 3.14, 6.28); g.stroke(); } }];
     fore.forEach((f, i) => { const k = i + 10; g.save(); g.translate((k % 4) * 512, (k / 4 | 0) * 384); g.beginPath(); g.rect(2, 2, 508, 380); g.clip(); f(); g.restore(); });
     g.textAlign = 'center'; g.textBaseline = 'middle'; NAMES.forEach(([t, c, f], i) => { g.save(); g.translate((i % 4) * 512, 1536 + (i / 4 | 0) * 128); g.beginPath(); g.rect(0, 0, 512, 128); g.clip(); box(0, 0, 512, 128, ['#120d12', '#1a1210', '#0d1118', '#170a14'][i % 4]); g.font = f; g.shadowColor = c; g.shadowBlur = 16; g.fillStyle = c; g.fillText(t, 256, 66, 470); g.shadowBlur = 0; g.fillText(t, 256, 66, 470); g.restore(); });
-  });
+  }, { an: 2 });
 }
 /* clipped hedge above, bedding flowers below */
 export function hedgeTex(low) {
   const r = rng(9), S = low ? 256 : 512;
   return canvasTex(S, S, (g) => { g.scale(S / 512, S / 512); g.fillStyle = '#1c2c12'; g.fillRect(0, 0, 512, 512); const leaf = (x, y, w, c) => { for (const o of [-512, 0, 512]) { g.save(); g.translate(x + o, y); g.rotate(r() * 6.3); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, w, w * 0.5, 0, 0, 6.3); g.fill(); g.restore(); } };
     for (let i = 0; i < 3600; i++) { const l = i / 3600; leaf(r() * 512, r() * 512, 5 + r() * 4, `hsl(${82 + r() * 28},${34 + r() * 22}%,${12 + l * 26 * r() + 6}%)`); }
-    const pal = ['#d81f3c', '#f05a9a', '#ffb3d2', '#ffffff', '#f7c63a', '#b0265e']; for (let i = 0; i < 620; i++) { const x = r() * 512, y = 268 + r() * 236, c = pal[(Math.floor(x / 86) + (r() < 0.25 ? 1 : 0)) % 6]; for (let k = 0; k < 5; k++) { const a = k * 1.257; leaf(x + Math.cos(a) * 5, y + Math.sin(a) * 5, 4.6, c); } leaf(x, y, 2.6, '#ffe28a'); } }, { wrap: 1 });
+    const pal = ['#d81f3c', '#f05a9a', '#ffb3d2', '#ffffff', '#f7c63a', '#b0265e']; for (let i = 0; i < 620; i++) { const x = r() * 512, y = 268 + r() * 236, c = pal[(Math.floor(x / 86) + (r() < 0.25 ? 1 : 0)) % 6]; for (let k = 0; k < 5; k++) { const a = k * 1.257; leaf(x + Math.cos(a) * 5, y + Math.sin(a) * 5, 4.6, c); } leaf(x, y, 2.6, '#ffe28a'); } }, { wrap: 1, an: 2 });
 }
