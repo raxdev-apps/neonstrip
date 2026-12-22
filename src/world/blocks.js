@@ -17,7 +17,7 @@ export function createBlocks(scene, W, S, base, low, ver) {
     addSmall(l) { small.push(...l); },
     /* called every frame: a little work each time */
     update(x, z, all) {
-      let n = 0; while (up.length && (all || n < 1.1e6)) { const [b, d] = up.shift(), q = make(d); if (q) { scene.add(q); b.got.push(q); if (q.userData.small) small.push(q); if (d.mat !== 'facade') W.hide.push(q); n += q.userData.n; } if (!up.length) done(b); }
+      let n = 0; while (up.length && (all || n < 0.6e6)) { const [b, d] = up.shift(), q = make(d); if (q) { scene.add(q); b.got.push(q); if (q.userData.small) small.push(q); if (d.mat !== 'facade') W.hide.push(q); n += q.userData.n; } if (!up.length) done(b); }
       if (!n && drop.length) { const m = drop.shift(); scene.remove(m); m.geometry.dispose(); m.dispose?.(); }
       if (!busy && !up.length) { let best = null; for (const b of Object.values(B)) { const d = dist(b, x, z); if (b.on === 0 && d < NEAR && !(b.wait > performance.now()) && (!best || d < best.d)) best = { b, d }; else if (b.on === 2 && d > FAR) { off(b); break; } } if (best) start(best.b); }
       if (Math.hypot(x - lx, z - lz) > 10 || n) { lx = x; lz = z; for (const m of small) { const s = m.boundingSphere || m.geometry.boundingSphere; if (s) m.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (low ? 260 : 420); } }
