@@ -1,6 +1,6 @@
 /* Streets, pavements, planting, footbridges, stairs and everything that stands on the kerb. */
 import * as THREE from 'three';
-import { G, Bag, walls, offset, lit, rng, flat, canvasTex, LIGHT } from './common.js';
+import { G, Bag, tiles, walls, offset, lit, rng, flat, canvasTex, LIGHT } from './common.js';
 const NOISE = `float hh(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }`;
 
 export function materials(T) {
@@ -47,7 +47,7 @@ export function createGround(scene, D, M, T, low) {
   /* lake wall and balustrade */
   const LY = -0.95; W(D.laker, LY - 0.6, 0.15, [0.86, 0.8, 0.7], 1); W(D.laker, LY - 0.6, 0.15, [0.86, 0.8, 0.7]); const bl = offset(D.laker, 0.32), bg = new Bag(); { const n = bl.length / 2; let acc = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = [bl[i * 2], 0.15, bl[i * 2 + 1]], b = [bl[j * 2], 0.15, bl[j * 2 + 1]], L = Math.hypot(b[0] - a[0], b[2] - a[2]); if (L < 0.05) continue; const u = (p, h) => [p[0], p[1] + h, p[2]]; bar(k, u(a, 0.98), u(b, 0.98), 0.3, 0.13, [1.16, 1.1, 1]); bar(k, u(a, 0.08), u(b, 0.08), 0.34, 0.18, [1.16, 1.1, 1]); const nn = [-(b[2] - a[2]) / L, 0, (b[0] - a[0]) / L]; bg.quad(u(a, 0.16), u(b, 0.16), u(b, 0.92), u(a, 0.92), nn, [[acc, 0], [acc + L, 0], [acc + L, 1], [acc, 1]], [1, 1, 1]); const m = Math.floor((acc + L) / 3.2) - Math.floor(acc / 3.2); for (let q = 1; q <= m; q++) { const t = ((Math.floor(acc / 3.2) + q) * 3.2 - acc) / L; k.box(a[0] + (b[0] - a[0]) * t, 0.1, a[2] + (b[2] - a[2]) * t, 0.42, 1.12, 0.42, Math.atan2(nn[0], nn[2]), [1.16, 1.1, 1]); } acc += L; } }
   const bm = lit(new THREE.MeshStandardMaterial({ color: 0xe2d9c6, roughness: 0.7, side: THREE.DoubleSide, alphaTest: 0.5 }), { key: 'balu', vh: 'varying vec2 vU2;', v: 'vU2=uv;', fh: 'varying vec2 vU2;', color: 'float bx=abs(fract(vU2.x*3.2)-.5), by=vU2.y; float pr=.13+.17*smoothstep(.02,.32,by)*(1.-smoothstep(.34,.72,by))+.10*((1.-smoothstep(.04,.10,by))+smoothstep(.90,.96,by)); diffuseColor.a=step(bx,pr); diffuseColor.rgb*=.55+.55*sqrt(max(0.,1.-pow(bx/pr,2.)));' }); add(bg.build(), bm);
-  const kc = add(k.build(), M.conc, 1, 1); const rm = add(rl.build(), M.metal, 1, 1); const gm = add(gl.build(), M.glass, 0); gm.renderOrder = 4; add(le.build(), glowMat(0.4, 2.6), 0);
+  const small = [...tiles(k.build()).map((g) => add(g, M.conc, 1, 1)), ...tiles(rl.build()).map((g) => add(g, M.metal, 1, 1))]; const gm = add(gl.build(), M.glass, 0); gm.renderOrder = 4; add(le.build(), glowMat(0.4, 2.6), 0);
 
   /* kerb furniture */
   const inst = (g, m, n, f, sh = 1) => { const q = new THREE.InstancedMesh(g, m, n), M4 = new THREE.Matrix4(); for (let i = 0; i < n; i++) { f(M4, i); q.setMatrixAt(i, M4); } q.castShadow = !!sh; q.receiveShadow = true; q.matrixAutoUpdate = false; q.computeBoundingSphere(); scene.add(q); return q; };
@@ -62,7 +62,7 @@ export function createGround(scene, D, M, T, low) {
   /* pools get still turquoise water */
   const pw = new THREE.MeshStandardMaterial({ color: 0x2aa7b8, roughness: 0.06, metalness: 0.1, normalMap: T.rip, normalScale: new THREE.Vector2(0.35, 0.35) }), pb = []; D.pools.forEach((p) => pb.push(flat(p.t, 0.46, 0.2))); { const B = new Bag(); pb.forEach((g) => B.geo(g)); add(B.build(), lit(pw, { key: 'pool', emit: 'totalEmissiveRadiance+=vec3(.05,.42,.5)*uNight*.8;' }), 1); }
   return {
-    LY, bol, small: [kc, rm],
+    LY, bol, small,
     /* 1 = north and south, 2 = east and west; state 0 red 1 yellow 2 green */
     signal(t) { const p = t % 60; return [0, p < 30 ? 2 : p < 33.5 ? 1 : 0, p > 35 && p < 56 ? 2 : p >= 56 && p < 59 ? 1 : 0]; },
     lights(t) { const s = this.signal(t), key = s[1] * 3 + s[2]; if (key === st) return; st = key; const C = [[3.6, 0.12, 0.06], [3.4, 1.7, 0.1], [0.15, 3.2, 0.9]]; heads.forEach((h, i) => { const q = s[h[4]]; for (let j = 0; j < 3; j++) { const on = (j === 0 && q === 0) || (j === 1 && q === 1) || (j === 2 && q === 2); sm.setColorAt(i * 3 + j, on ? col.setRGB(...C[j]) : col.setRGB(0.03, 0.03, 0.03)); } }); sm.instanceColor.needsUpdate = true; }
@@ -80,6 +80,6 @@ export function createWalk(D, img) {
   return {
     at, onDeck,
     /* highest surface that can be stepped onto from height y; null when blocked */
-    floor(x, z, y) { let best = null; const k = at(x, z); if (k < 3 && GY[k] <= y + 0.6) best = GY[k]; for (const s of ST) { const dx = x - s.a, dz = z - s.b, t = dx * s.ux + dz * s.uz; if (t < -0.35 || t > s.L + 0.35) continue; if (Math.abs(dx * s.uz - dz * s.ux) > s.w) continue; const h = s.c + (s.f - s.c) * Math.min(1, Math.max(0, t / s.L)); if (h <= y + 0.75 && (best === null || h > best)) best = h; } if (HB <= y + 0.75 && onDeck(x, z)) best = HB; return best; }
+    floor(x, z, y) { let best = null; const k = at(x, z); if (k < 3 && GY[k] <= y + 0.6) best = GY[k]; for (const s of ST) { const dx = x - s.a, dz = z - s.b, t = dx * s.ux + dz * s.uz; const e0 = s.c < s.f ? 1.5 : 0.35, e1 = s.c < s.f ? 0.35 : 1.5; if (t < -e0 || t > s.L + e1) continue; if (Math.abs(dx * s.uz - dz * s.ux) > s.w) continue; const h = s.c + (s.f - s.c) * Math.min(1, Math.max(0, t / s.L)); if (h <= y + 0.75 && (best === null || h > best)) best = h; } if (HB <= y + 0.75 && onDeck(x, z)) best = HB; return best; }
   };
 }
