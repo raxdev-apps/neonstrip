@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { G, mix, ss, clamp, rng } from './common.js';
 /* hour: sun rgb, strength, top, horizon, ground bounce, fog, night, exposure */
 const K = [
-  [0, 0x8fa6ff, 0.16, 0x050817, 0x2b1f3c, 0x1a1420, 0x1d1730, 1, 1.12], [5.4, 0x8fa6ff, 0.16, 0x0b1230, 0x59344e, 0x1c1722, 0x33253c, 0.95, 1.1], [6.4, 0xffa06a, 1.0, 0x3d5f9c, 0xffb287, 0x6a5148, 0xd59a86, 0.45, 1.04], [7.6, 0xffcf9c, 2.5, 0x3f7fc6, 0xf3cfae, 0x8d7560, 0xd9bda6, 0.04, 0.98],
-  [11, 0xfff1da, 3.7, 0x2f78c8, 0xb9d3e6, 0xa28c72, 0xbccbd4, 0, 0.92], [15, 0xffeccd, 3.6, 0x3079c6, 0xc3d4dd, 0xa28a6e, 0xc4ccd0, 0, 0.92], [16.6, 0xffc98a, 3.2, 0x3b79bd, 0xf0cda2, 0x9a7a5a, 0xdcbd9c, 0.05, 0.98], [17.7, 0xff9a52, 2.5, 0x4a6fae, 0xffa968, 0x80604c, 0xe0a078, 0.34, 1.04], [18.5, 0xff6d4a, 0.7, 0x2c3f7e, 0xf0785c, 0x4a3843, 0x8e5a66, 0.78, 1.1], [19.4, 0x8fa6ff, 0.16, 0x0c1436, 0x693a5c, 0x211a28, 0x352645, 1, 1.12], [24, 0x8fa6ff, 0.16, 0x050817, 0x2b1f3c, 0x1a1420, 0x1d1730, 1, 1.12]
+  [0, 0x8fa6ff, 0.16, 0x03060f, 0x1d1c2c, 0x1a1518, 0x15151f, 1, 1.12], [5.4, 0x8fa6ff, 0.16, 0x0b1230, 0x59344e, 0x1c1722, 0x33253c, 0.95, 1.1], [6.4, 0xffa06a, 1.0, 0x3d5f9c, 0xffb287, 0x6a5148, 0xd59a86, 0.45, 1.04], [7.6, 0xffcf9c, 2.5, 0x3f7fc6, 0xf3cfae, 0x8d7560, 0xd9bda6, 0.04, 0.98],
+  [11, 0xfff1da, 3.7, 0x2f78c8, 0xb9d3e6, 0xa28c72, 0xbccbd4, 0, 0.92], [15, 0xffeccd, 3.6, 0x3079c6, 0xc3d4dd, 0xa28a6e, 0xc4ccd0, 0, 0.92], [16.6, 0xffc98a, 3.2, 0x3b79bd, 0xf0cda2, 0x9a7a5a, 0xdcbd9c, 0.05, 0.98], [17.7, 0xff9a52, 2.5, 0x4a6fae, 0xffa968, 0x80604c, 0xe0a078, 0.34, 1.04], [18.5, 0xff6d4a, 0.7, 0x2c3f7e, 0xf0785c, 0x4a3843, 0x8e5a66, 0.78, 1.1], [19.4, 0x8fa6ff, 0.16, 0x0a1130, 0x533652, 0x201a22, 0x2a2238, 1, 1.12], [21, 0x8fa6ff, 0.16, 0x03060f, 0x1d1c2c, 0x1a1518, 0x15151f, 1, 1.12], [24, 0x8fa6ff, 0.16, 0x03060f, 0x1d1c2c, 0x1a1518, 0x15151f, 1, 1.12]
 ];
 export function createSky(scene, renderer, low) {
   const U = { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunDir: G.uSunD, uSunColor: { value: new THREE.Color() }, uSun: { value: 1 }, uStars: { value: 0 }, uTime: G.uT, uNight: G.uNight, uCl: { value: 0.35 } };
@@ -15,7 +15,7 @@ export function createSky(scene, renderer, low) {
       void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(uHor,uTop,pow(smoothstep(-.02,.62,y),.62)); float s=max(dot(v,uSunDir),0.); c+=uSunColor*uSun*(pow(s,4.)*.05+pow(s,28.)*.13); 
         if(uStars>.01&&y>.05){ vec2 g=v.xz/(y+.35)*150.; float r=h21(floor(g)); c+=vec3(.8,.9,1.)*uStars*step(.9955,r)*(1.-smoothstep(.05,.36,length(fract(g)-.5)))*(r-.995)*90.*smoothstep(.1,.5,y); }
         if(y>.01){ vec2 q=v.xz/(y+.16); q=vec2(q.x*.55+q.y*.2,q.y*1.9-q.x*.5)*.8+uTime*.0012; float n=fbm(q),m=smoothstep(.62-uCl*.35,.98,n+.16)*smoothstep(.01,.2,y); float li=clamp((n-fbm(q+uSunDir.xz*.2))*3.+.6,0.,1.); vec3 cc=mix(uHor*.72,mix(vec3(1.02),uSunColor*1.25,.45)*max(.03,min(1.,uSun*.42)),li)+uSunColor*uSun*pow(s,8.)*.25; c=mix(c,cc,m*.62*(1.-uNight*.75)); }
-        c+=uSunColor*(smoothstep(.99965,.9998,s)*uSun*14.+pow(s,900.)*uSun*2.); c+=vec3(.55,.26,.42)*uNight*exp(-y*7.)*.22; gl_FragColor=vec4(c,1.);
+        c+=uSunColor*(smoothstep(.99965,.9998,s)*uSun*14.+pow(s,900.)*uSun*2.); c+=vec3(.50,.32,.24)*uNight*exp(-y*8.)*.17; gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });

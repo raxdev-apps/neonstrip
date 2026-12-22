@@ -1,6 +1,6 @@
 /* Streets, pavements, planting, footbridges, stairs and everything that stands on the kerb. */
 import * as THREE from 'three';
-import { G, Bag, tiles, walls, offset, lit, rng, flat, canvasTex, LIGHT } from './common.js';
+import { G, Bag, tiles, walls, offset, lit, rng, flat, canvasTex, LIGHT, area2 } from './common.js';
 const NOISE = `float hh(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }`;
 
 const named = (o) => { for (const k in o) o[k].name = k; return o; };
@@ -15,6 +15,7 @@ export function materials(T) {
     stone: lit(S({ color: 0xe6dfcf, roughness: 0.62, vertexColors: false }), { key: 'stone', glow: 1.5, color: 'diffuseColor.rgb*=.80+.40*texture2D(uDet,vec2(vWp.x+vWp.z,vWp.y)*.5).r;' }),
     conc: lit(S({ color: 0xb9b2a6, roughness: 0.85, vertexColors: true }), { key: 'conc', color: 'diffuseColor.rgb*=.72+.56*mix(texture2D(uDet,vec2(vWp.x+vWp.z,vWp.y)*.4).r,texture2D(uDet,vWp.xz*.4).r,.5);' }),
     metal: lit(S({ color: 0xffffff, roughness: 0.42, metalness: 0.65, vertexColors: true }), { key: 'metal' }),
+    hedge: lit(S({ map: T.hedge, vertexColors: true, roughness: 0.95 }), { key: 'hedge', glow: 1.5 }),
     dark: lit(S({ color: 0x2b2d31, roughness: 0.5, metalness: 0.5 }), { key: 'dark' }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
     glass: new THREE.MeshStandardMaterial({ color: 0xa9c4cc, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
@@ -32,6 +33,18 @@ export function createGround(scene, D, M, T, low, blk) {
   D.curb.forEach((r) => { W(r, -0.02, 0.15, [1, 0.98, 0.94], 1); W(r, -0.02, 0.15, [1, 0.98, 0.94]); });
   const rim = (r, y0, y1, w, c) => { const o = offset(r, w); W(o, y0, y1, c); W(r, y0, y1, c, 1); const n = r.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (seam(r[i * 2], r[i * 2 + 1], r[j * 2], r[j * 2 + 1])) continue; const A = [r[i * 2], y1, r[i * 2 + 1]], B = [r[j * 2], y1, r[j * 2 + 1]], C = [o[j * 2], y1, o[j * 2 + 1]], E = [o[i * 2], y1, o[i * 2 + 1]], u = [[0, 0], [0, 0], [0, 0], [0, 0]], s = (B[0] - A[0]) * (C[2] - A[2]) - (C[0] - A[0]) * (B[2] - A[2]) < 0; s ? k.quad(A, B, C, E, [0, 1, 0], u, c) : k.quad(E, C, B, A, [0, 1, 0], u, c); } };
   D.bedr.forEach((r) => rim(r, 0, 0.44, 0.2, [0.92, 0.86, 0.76])); D.pools.forEach((p) => rim(p.r, 0, 0.62, 0.45, [1.12, 1.06, 0.95]));
+  /* clipped hedges and bedding flowers along the edges of the planting */
+  const hb = new Bag(); { const st = new Set(); for (let i = 0; i < D.boll.length; i += 2) for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) st.add((Math.round(D.boll[i] / 16) + a) + ',' + (Math.round(D.boll[i + 1] / 16) + b)); let q = blk ? 77 : 5, left = low ? 0 : 2200; const rn = () => (q = (q * 16807) % 2147483647) / 2147483647;
+    const vn1 = (x) => { const i = Math.floor(x), f = x - i, h = (v) => Math.abs(Math.sin(v * 127.1) * 43758.5453) % 1, t = f * f * (3 - 2 * f); return h(i) + (h(i + 1) - h(i)) * t; };
+    D.bedr.forEach((ring, ri) => { const o = offset(ring, -0.85), n = o.length / 2, sg = area2(ring) > 0 ? 1 : -1; let acc = 0; for (let i = 0; i < n && left > 0; i++) { const j = (i + 1) % n, ax = o[i * 2], az = o[i * 2 + 1], ux = o[j * 2] - ax, uz = o[j * 2 + 1] - az, L = Math.hypot(ux, uz), dx = ux / L, dz = uz / L, ex = ring[j * 2] - ring[i * 2], ez = ring[j * 2 + 1] - ring[i * 2 + 1]; if (L < 0.5 || ex * ux + ez * uz <= 0) { acc += L || 0; continue; } const nx = dz * sg, nz = -dx * sg, m = Math.max(1, Math.round(L / 2.4));
+      for (let k = 0; k < m; k++) { const s0 = L * k / m, s1 = L * (k + 1) / m, mid = acc + (s0 + s1) / 2, rg = Math.floor(mid / 22), hs = vn1(rg * 3.7 + ri * 11.3), v = vn1(mid / 11 + ri * 5.1), mx = ax + dx * (s0 + s1) / 2, mz = az + dz * (s0 + s1) / 2; if (v < 0.40 || seam(ring[i * 2], ring[i * 2 + 1], ring[j * 2], ring[j * 2 + 1]) || Math.abs(mz - 52.8) < 6 && mx > 26 && mx < 50) continue; if (!st.has(Math.round(mx / 16) + ',' + Math.round(mz / 16))) continue; left--;
+        const h = 0.68 + hs * 0.4, t = 0.85 + rn() * 0.2, P = (e, off, y) => { const d = e ? s1 : s0; return [ax + dx * d + nx * off, y, az + dz * d + nz * off]; }, u0 = (acc + s0) / 1.9, u1 = (acc + s1) / 1.9;
+        const face = (A, B, C, E, N, uv, col) => { const c0 = (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]), c1 = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]), c2 = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); c0 * N[0] + c1 * N[1] + c2 * N[2] > 0 ? hb.quad(A, B, C, E, N, uv, col) : hb.quad(E, C, B, A, N, uv.slice().reverse(), col); };
+        const strip = (pr, col) => { for (let e = 0; e < pr.length - 1; e++) { const [o0, y0, v0, a0 = 0, b0 = 1] = pr[e], [o1, y1, v1, a1 = 0, b1 = 1] = pr[e + 1], l = Math.hypot(o1 - o0, y1 - y0) || 1, N = [-(y1 - y0) / l * nx, (o1 - o0) / l + 0.25, -(y1 - y0) / l * nz]; face(P(0, o0, y0), P(1, o0, y0), P(1, o1, y1), P(0, o1, y1), N, [[u0, 1 - v0], [u1, 1 - v0], [u1, 1 - v1], [u0, 1 - v1]], col); } };
+        if (hs < 0.72) { strip([[-0.44, 0.3, 0], [-0.47, h - 0.12, 0.17], [-0.33, h, 0.2], [0.33, h, 0.33], [0.47, h - 0.12, 0.36], [0.44, 0.3, 0.49]], [t, t * 1.05, t * 0.9]); for (const [e, q] of [[0, -1], [1, 1]]) face(P(e, -0.45, 0.3), P(e, 0.45, 0.3), P(e, 0.38, h - 0.03), P(e, -0.38, h - 0.03), [dx * q, 0.2, dz * q], [[0, 0.95], [0.45, 0.95], [0.45, 0.6], [0, 0.6]], [t, t, t * 0.9]); }
+        if (hs < 0.36) strip([[0.42, 0.32, 0.52], [0.46, 0.55, 0.64], [0.66, 0.58, 0.84], [0.8, 0.34, 0.98]], [1.15, 1.1, 1.1]); else if (hs > 0.72) strip([[-0.6, 0.33, 0.52], [-0.45, 0.56, 0.62], [0.1, 0.64, 0.8], [0.6, 0.54, 0.9], [0.76, 0.33, 0.98]], [1.15, 1.1, 1.1]); }
+      acc += L; } }); }
+  if (hb.p.length) for (const g of tiles(hb.build(), TS)) add(g, M.hedge, 1, 0);
   /* paint */
   const mk = new Bag(), Q = D.mark; for (let i = 0; i < Q.length; i += 6) { const [x, z, dx, dz, w, c] = Q.slice(i, i + 6), L = Math.hypot(dx, dz) || 1, px = -dz / L * w, pz = dx / L * w, y = 0.012, col = c ? [0.86, 0.6, 0.12] : [0.82, 0.81, 0.78]; mk.quad([x - dx - px, y, z - dz - pz], [x - dx + px, y, z - dz + pz], [x + dx + px, y, z + dz + pz], [x + dx - px, y, z + dz - pz], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], col); }
   const pm = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), { key: 'paint', name: 'paint', ground: 1, glow: 1.3, fh: NOISE, color: 'float w1=texture2D(uDet,vWp.xz*.33).b,w2=vn(vWp.xz*.35); if(w1<.20+.16*w2) discard; diffuseColor.rgb*=.70+.22*w2+.25*w1;' }); add(mk.build(), pm).renderOrder = 61;
