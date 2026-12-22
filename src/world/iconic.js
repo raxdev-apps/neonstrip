@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Bag } from './common.js';
 import { glowMat } from './ground.js';
+import { guitar } from './guitar.js';
 import { facade, IX } from './city.js';
 const W = [1, 1, 1];
 export function iconic(id, scene, M) {
@@ -40,6 +41,7 @@ export function iconic(id, scene, M) {
 }
 /* seen from the whole Strip, so these are built once on the page and always stay: pyramid with its beam, the needle in the north, the welcome sign's face */
 export function skyline(scene, M, canvasTex, G) {
+  guitar(scene, canvasTex, G);
   const add = (b, m, cast = 1) => { const q = new THREE.Mesh(b.build(), m); q.castShadow = !!cast; q.receiveShadow = !!cast; q.matrixAutoUpdate = false; scene.add(q); return q; }, body = new Bag(), dark = new Bag(), hot = new Bag();
   {
     /* the dark glass pyramid, 111 m, with lit edges and a beam */

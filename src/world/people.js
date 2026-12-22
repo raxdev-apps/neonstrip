@@ -3,7 +3,7 @@
    so hundreds of walkers are two draw calls. Model in metres, facing +z. */
 import * as THREE from 'three';
 import { G, LIGHT, rng } from './common.js';
-export const ACT = { idle: 0, walk: 1, photo: 8, wave: 10, talk: 15, text: 19 };
+export const ACT = { idle: 0, walk: 1, run: 2, photo: 8, wave: 10, talk: 15, text: 19 };
 const SKIN = [0xeec1a2, 0xdba67f, 0xc48a60, 0xa66f49, 0x74492f, 0x4e3021], HAIR = [0x1c130e, 0x38241a, 0x5f4029, 0xa88350, 0x120f10, 0xa3a09c, 0x7a3a1e];
 const B = { long: 1, skirt: 2, sleeves: 4, cap: 8, hat: 16, shades: 32, pack: 64, purse: 128, beard: 256, belt: 512 };
 const lin = (a) => a.map((h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }).join(',');
@@ -18,6 +18,8 @@ const VERT = `attribute vec4 aW1,aW2; attribute vec4 aA; attribute vec2 aM; attr
   float bump(float x,float k){ return exp(k*(cos(x)-1.)); }
   vec3 leg(float w,float m){ /* hip, knee, ankle through one stride; w=0 is the heel strike */
     float h=-(.40*cos(w)+.075-.05*cos(2.*w))*m, k=(.05+.20*bump(w-.75,5.)+(.92+.35*max(0.,m-1.))*bump(w-4.55,3.2))*m; float st=smoothstep(.15,.6,mod(w,6.2832))*(1.-smoothstep(2.6,3.5,mod(w,6.2832))); return vec3(h,k,mix(-.10*m,-(h+k),st)+.42*m*bump(w-3.75,7.)-.10*m*bump(w,8.)); }
+  /* a real running stride: short contact, knee drives forward, heel comes up behind */
+  vec3 stride(float w){ float u=mod(w,6.2832),h=-(.24+.64*cos(w+.9)),k=.27+.42*bump(w-1.,4.)+1.62*bump(w-4.15,2.6); float st=1.-smoothstep(1.5,2.1,u)*(1.-smoothstep(6.,6.28,u)); return vec3(h,k,mix(.16,-(h+k),st)+.52*bump(w-2.2,9.)); }
   void pose(){ int v=int(aLook.x+.5),id=gl_VertexID; ivec2 c=ivec2(id%int(uGrid.x),id/int(uGrid.x)+v*int(uGrid.y)); pP=texelFetch(uP,c,0).xyz; pN=texelFetch(uN,c,0).xyz*2.-1.; vO=pP; int J=v*8; vec3 sh=uJ[J],el=uJ[J+1],hp=uJ[J+2],kn=uJ[J+3],an=uJ[J+4],nk=uJ[J+5];
     vF=vec4(uF[v*2],0.); vK=uF[v*2+1]; float A=aPose.x,w=aPose.y,m=aPose.z,F=aM.x,hs=aLook.z,sd=aW2.z,t=w; bool fem=v>3;
     bool hat=has(8.)||has(16.), fall=hs>12.5; bool off=(F==1.&&has(4.))||(F==2.&&has(1.))||(F==3.&&!has(4.))||(F==4.&&(has(1.)||has(2.)))||(F==5.&&!has(1.))||(F==6.&&!has(2.))||(F==10.&&(hs!=10.||hat))||(F==11.&&!(hs==11.||(hs==10.&&hat)))||(F==12.&&!fall)||(F>12.5&&F<15.5&&F!=hs)||(F==20.&&!has(8.))||(F==21.&&!has(16.))||(F==22.&&!has(32.))||(F==23.&&!(A==8.||A==19.))||(F==24.&&!has(64.))||(F==25.&&!has(128.));
@@ -27,6 +29,7 @@ const VERT = `attribute vec4 aW1,aW2; attribute vec4 aA; attribute vec2 aM; attr
     vec3 L=vec3(-.02,.03,0.),R=vec3(-.02,.03,0.); float sL=.05,sR=.05,eL=-.16,eR=-.16,oL=.0,oR=.0,ln=0.,hd=0.,hy=0.,hz=0.,tw=0.,sx=0.,wr=0.; float q=.5+.5*sin(t*.13+aPose.w*40.);
     if(A<.5||A==19.||A==15.||A==8.||A==10.){ float s=smoothstep(.25,.75,q); sx=.030*(s*2.-1.); L.y=.03+.34*(1.-s); L.x=-.17*(1.-s); L.z=.14*(1.-s); R.y=.03+.34*s; R.x=-.17*s; R.z=.14*s; L.z=-(L.x+L.y)+.10*(1.-s); R.z=-(R.x+R.y)+.10*s; ln=.012*sin(t*.55); hz=.05*sin(t*.14); hy=.50*smoothstep(.2,.9,sin(t*.11+1.))-.45*smoothstep(.3,.95,sin(t*.083+4.)); hd=.05*sin(t*.13); sL+=.05*sin(t*.21); sR-=.05*sin(t*.19); }
     if(A==1.){ float ru=max(0.,m-.95)*2.; L=leg(w,m); R=leg(w+3.14159,m); L.x+=.13*ru; R.x+=.13*ru; L.y-=.10*ru*bump(w-.75,5.); R.y-=.10*ru*bump(w-3.89,5.); float cs=cos(w); sL=(.40*cs+.02)*m; sR=(-.40*cs+.02)*m; eL=-.18-.20*m*(.5-.5*cs)-ru*1.25; eR=-.18-.20*m*(.5+.5*cs)-ru*1.25; tw=.085*cs*m; sx=.022*sin(w)*m; ln=.035*m+ru*.07; hd=-.02; hy=.10*sin(t*.05+aPose.w*30.); wr=.05; }
+    else if(A==2.){ float cs=cos(w+.75),c0=cos(w); L=mix(leg(w,1.2),stride(w),m); R=mix(leg(w+3.14159,1.2),stride(w+3.14159),m); sL=mix(.48*c0,.12+.66*cs,m); sR=mix(-.48*c0,.12-.66*cs,m); eL=mix(-.35,-1.62+.22*cs,m); eR=mix(-.35,-1.62-.22*cs,m); oL=oR=-.05*m; tw=mix(.10*c0,.17*cs,m); sx=.012*sin(w); ln=mix(.04,.15,m); hd=-.10*m; wr=.05; }
     else if(A==8.){ sL=-1.18; sR=-1.18; eL=-1.02; eR=-1.02; oL=-.34; oR=-.34; hd=-.05; hy=0.; ln=-.035; }
     else if(A==10.){ sR=-2.55; eR=-.45; oR=.22+.24*sin(w*1.6); hd=-.10; hy=0.; }
     else if(A==15.){ sR=-.42+.22*sin(w*.7); eR=-1.25-.35*sin(w*.7+.8); oR=-.10; sL=-.12+.10*sin(w*.5+2.); eL=-.7-.2*sin(w*.4); hy=.16*sin(w*.33); hd=.06*sin(w*.9); }
@@ -36,7 +39,7 @@ const VERT = `attribute vec4 aW1,aW2; attribute vec4 aA; attribute vec2 aM; attr
     if(a1>.001||a2>.001){ vec2 S=vec2(sh.y,sh.z); rx(vec2(el.y,el.z),a2*(Lf?eL:eR)); rx(S,a1*(Lf?sL:sR)); rz(vec2(sign(sd)*sh.x,sh.y),sign(sd)*a1*((Lf?oL:oR)+.045)); }
     if(aW2.x>.001){ float n=aW2.x; vec2 N=vec2(nk.y+.02,nk.z); rz(vec2(0.,N.x),hz*n); ry(vec2(0.,N.y),hy*n); rx(N,hd*n); }
     float up=1.-lw; rx(vec2(hp.y,hp.z),ln*up); ry(vec2(0.,hp.z),tw*(smoothstep(hp.y,sh.y,pP.y)*1.6-.6)*up);
-    float l1=hp.y-kn.y,l2=kn.y-an.y,eL2=l1*cos(L.x)+l2*cos(L.x+L.y),eR2=l1*cos(R.x)+l2*cos(R.x+R.y); pP.x+=sx*smoothstep(0.,hp.y,pP.y); pP.y+=max(eL2,eR2)-l1-l2+(A==1.?.012*m*abs(sin(w)):0.); }`;
+    float l1=hp.y-kn.y,l2=kn.y-an.y,eL2=l1*cos(L.x)+l2*cos(L.x+L.y),eR2=l1*cos(R.x)+l2*cos(R.x+R.y); pP.x+=sx*smoothstep(0.,hp.y,pP.y); pP.y+=max(eL2,eR2)-l1-l2+(A==1.?.012*m*abs(sin(w)):A==2.?m*.045*(1.-cos(2.*(w-1.1))):0.); }`;
 const PASS = 'vTop=aTop.rgb; vLow=aLow.rgb; vI=vec4(aM.y,aA.x,aA.y,aLook.w+aPose.w*.9); vF.w=aTop.w+aLow.w*10.+aLook.x*100.; vEb=aLook.y;';
 const FRAG = `varying vec3 vO,vTop,vLow; varying vec4 vI; varying vec4 vF; varying vec3 vK; varying float vEb; varying vec2 vEy; const vec3 SK[6]=vec3[6](${lin(SKIN)}); const vec3 HR[7]=vec3[7](${lin(HAIR)});
   float ph(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); } float pn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y); }
