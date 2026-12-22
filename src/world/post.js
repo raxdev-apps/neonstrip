@@ -6,8 +6,10 @@ const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.B
 const VS = 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const pass = (fs, U) => { const s = new THREE.Scene(), m = new THREE.Mesh(tri, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false })); m.frustumCulled = false; s.add(m); return { s, U, m }; };
 
-export function createPost(renderer) {
-  const o = { type: THREE.HalfFloatType, depthBuffer: false }, main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), lv = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, o));
+/* the light picture is kept in 32 bits a pixel instead of 64: half the traffic between chip and memory, a grain finer than one step of the screen hides the coarser steps */
+const HDR = (renderer, wide) => !wide && renderer.getContext().getExtension('EXT_color_buffer_float') ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType };
+export function createPost(renderer, wide = 0, samples = 4) {
+  const o = { ...HDR(renderer, wide), depthBuffer: false }, main = new THREE.WebGLRenderTarget(4, 4, { ...HDR(renderer, wide), samples }), lv = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, o));
   const down = pass(`varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float first; void main(){ vec3 c=texture2D(t,u).rgb*.25; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i&1)==0?-1.:1.); c+=texture2D(t,u+o*px*1.1).rgb*.1875; }
     if(first>.5){ if(!(c.r+c.g+c.b<1e4)) c=vec3(0.); c=min(c,vec3(10.)); float b=max(c.r,max(c.g,c.b)); c*=smoothstep(1.0,2.6,b); } gl_FragColor=vec4(c,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
   const up = pass(`varying vec2 u; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i&1)==0?-1.:1.); c+=texture2D(t,u+o*px).rgb*.25; } gl_FragColor=vec4(c,.7); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
@@ -15,8 +17,9 @@ export function createPost(renderer) {
   const fin = pass(`varying vec2 u; uniform sampler2D t,b; uniform float bl; void main(){ vec3 c=texture2D(t,u).rgb+texture2D(b,u).rgb*bl; vec2 q=u-.5; c*=1.-dot(q,q)*.34; gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); gl_FragColor.rgb+=(g-.5)*(1.6/255.);
     }`, { t: { value: main.texture }, b: { value: lv[0].texture }, bl: { value: 0.2 } });
-  return { fin, main,
+  return { fin, main, free() { main.dispose(); lv.forEach((q) => q.dispose()); },
     size(w, h) { main.setSize(w, h); lv.forEach((r, i) => r.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2)))); },
     render(scene, c) {
       renderer.setRenderTarget(main); renderer.render(scene, c); const ac = renderer.autoClear; let src = main;
