@@ -2,7 +2,7 @@
 
 Open-world 3D city game in the browser, on a real map of the Las Vegas Strip. By RAXDEV.
 
-Version 0.1.0: one block around the lake. Walk, drive, footbridges, lifts, fountains, traffic, day and night.
+Version 0.2.0: one block around the lake. State and next steps: `NOTES.md`. Plan: `docs/NACRT.md`. Walk, drive, footbridges, lifts, fountains, traffic, day and night.
 
 ## Work on it
 
