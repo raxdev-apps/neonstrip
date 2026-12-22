@@ -9,7 +9,7 @@ export const LIGHT = `uniform float uNight,uT; uniform sampler2D uLM,uSH,uDet; u
 const WP = `\n vec4 wq=vec4(transformed,1.);\n #ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n #endif\n vWp=(modelMatrix*wq).xyz;`;
 /* every city material goes through here: it receives the baked night light and, on the ground, soft contact shade */
 export function lit(m, o = {}) {
-  const key = 'lit' + (o.key || ''); m.customProgramCacheKey = () => key;
+  const key = 'lit' + (o.key || ''); m.customProgramCacheKey = () => key; if (o.name) m.name = o.name;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, G, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vWp;' + (o.vh || '')).replace('#include <project_vertex>', (o.v || '') + WP + '\n#include <project_vertex>');

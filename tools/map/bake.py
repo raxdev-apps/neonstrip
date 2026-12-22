@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """Neon Strip map bake: OpenStreetMap -> game geometry. Units are metres, +x east, +z south, 1:1 scale.
-   python3 tools/map/bake.py [folder with the wider .osm tiles]   (needs numpy, opencv, shapely, mapbox_earcut)"""
+   python3 tools/map/bake.py [folder with the wider .osm tiles]          the first block and the skyline
+   BLOCK=s1 python3 tools/map/bake.py <folder with the wider .osm tiles>  another block (see BLOCKS), then light.py and net.py   (needs numpy, opencv, shapely, mapbox_earcut)"""
 import xml.etree.ElementTree as E, math, json, sys, glob, os
 import numpy as np, cv2, mapbox_earcut as ec
 from shapely.geometry import Polygon, LineString, Point, box, MultiPolygon
 from shapely.ops import unary_union, polygonize
 from shapely.strtree import STRtree
+from shapely.prepared import prep
+from functools import lru_cache
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'../../map')
+from blocks import BLOCKS,STYLES,HEIGHTS,HIDE
+BL=os.environ.get('BLOCK',''); HOME=not BL
+if BL: OUT+='/'+BL; os.makedirs(OUT,exist_ok=True)
 LON0,LAT0=-115.1730,36.1133; KX=111320*math.cos(math.radians(LAT0)); KY=110940
 X0,X1,Y0,Y1=-448,446,-530,520      # block edge, north up
-rng=np.random.default_rng(7)
+if BL: X0,X1,Y0,Y1=BLOCKS[BL][0],BLOCKS[BL][1],-BLOCKS[BL][3],-BLOCKS[BL][2]
+rng=np.random.default_rng(7 if HOME else 100+sorted(BLOCKS).index(BL))
 def load(f):
     r=E.parse(f).getroot(); N={};T={}
     for n in r.iter('node'):
@@ -18,9 +25,22 @@ def load(f):
     W={w.get('id'):([x.get('ref') for x in w.iter('nd') if x.get('ref') in N],{k.get('k'):k.get('v') for k in w.iter('tag')}) for w in r.iter('way')}
     R=[({k.get('k'):k.get('v') for k in w.iter('tag')},[(m.get('ref'),m.get('role')) for m in w.iter('member')]) for w in r.iter('relation')]
     return N,T,W,R
-N,NT,W,R=load(HERE+'/blok1.osm'); P=lambda i:[N[n] for n in W[i][0]]
+def loadall(files):
+    N={};T={};W={};R=[]
+    for f in files:
+        a,b,c,d=load(f); N.update(a);T.update(b);W.update(c);R+=d
+    seen=set();Q=[]
+    for t,ms in R:
+        k=str(ms)
+        if k not in seen: seen.add(k);Q.append((t,ms))
+    return N,T,W,Q
+N,NT,W,R=load(HERE+'/blok1.osm') if HOME else loadall(sorted(glob.glob(sys.argv[1]+'/*.osm')));
+if BL: # only what touches the block
+    near=lambda n:any(X0-300<N[q][0]<X1+300 and Y0-300<N[q][1]<Y1+300 for q in n)
+    W={i:w for i,w in W.items() if near(w[0])}; R=[(t,ms) for t,ms in R if any(m in W for m,_ in ms)]
+P=lambda i:[N[n] for n in W[i][0]]
 num=lambda s,d=None:(float(''.join(c for c in s if c in '0123456789.')) if s else d)
-polys=lambda g:[g] if g.geom_type=='Polygon' else [p for p in getattr(g,'geoms',[]) if p.geom_type=='Polygon']
+polys=lambda g:[] if g.is_empty else [g] if g.geom_type=='Polygon' else [p for p in getattr(g,'geoms',[]) if p.geom_type=='Polygon']
 AREA=box(X0,Y0,X1,Y1)
 def tri(g,mn=.3):
     """flat triangles of a (multi)polygon: [x,z,...], [i,...]"""
@@ -59,7 +79,7 @@ S={ # facade by building
  'glass':['134930088','134930090','134932949','52175577','134932948','133879041','1582512320'],'metal':['52134608','52175576','1481167211'],
  'velvet':['61239326'],'loop':['115773426','115771295','115768620','115768623','115769438'],
  'park':['115771879','115768211','1460759003','543423255'] }
-ST={i:k for k,v in S.items() for i in v}
+ST={i:k for k,v in [*S.items(),*STYLES.items()] for i in v}; H.update(HEIGHTS); SKIP|=HIDE
 def addb(i,g,t):
     if i in SKIP or g.area<14: return
     lv=num(t.get('building:levels')); h=H.get(i) or num(t.get('height')) or (lv*3.3+1.5 if lv else (10 if g.area>1500 else 6.5 if g.area>200 else 4.5)); ml=num(t.get('building:min_level'),0) or 0
@@ -78,18 +98,25 @@ for i,(n,t) in W.items():
         if g.intersects(AREA): addb(i,g.simplify(.12),t)
 for t,ms in R:
     if 'building' in t and t.get('name')!='Vdara Hotel & Spa':
-        o=[m for m,r in ms if r=='outer']; g=Polygon(P(o[0])).buffer(0)
+        o=[m for m,r in ms if r=='outer' and m in W and len(W[m][0])>3]
+        if not o: continue
+        g=Polygon(P(o[0])).buffer(0)
         for m,r in ms:
-            if r=='inner': g=g.difference(Polygon(P(m)).buffer(0))
-        addb(o[0],g.simplify(.12),t)
-solid=unary_union([b['g'] for b in B if b['b']<1 and not b['k']])
+            if r=='inner' and m in W and len(W[m][0])>3: g=g.difference(Polygon(P(m)).buffer(0))
+        if g.geom_type=='MultiPolygon': g=max(g.geoms,key=lambda q:q.area)
+        if HOME or (g.intersects(AREA) and o[0] not in {b['id'] for b in B}): addb(o[0],g.simplify(.12),t)
+if BL: # a building belongs to the block that holds its middle; towers inside a low outline stay as they are
+    B=[b for b in B if AREA.contains(b['g'].centroid)]
+solid=unary_union([b['g'] for b in B if b['b']<1 and not b['k']]+[Polygon(P(i)).buffer(0) for i in HIDE if BL and i in W and Polygon(P(i)).intersects(AREA)])
 water=[];pool=[]
 for i,(n,t) in W.items():
     if len(n)>3 and n[0]==n[-1] and (t.get('natural')=='water' or t.get('amenity')=='fountain' or t.get('leisure')=='swimming_pool'):
         g=Polygon(P(i)).buffer(0)
         if not g.intersects(AREA) or g.area<4: continue
-        (water if i=='22971030' else pool).append((i,g))
-LAKE=water[0][1].simplify(.05)
+        (water if HOME and i=='22971030' else pool).append((i,g))
+LAKE=water[0][1].simplify(.05) if HOME else Polygon()
+BV=unary_union([LineString(P(i)) for i,(n,t) in W.items() if 'Las Vegas Boulevard' in t.get('name','') and t.get('highway') in('primary','secondary','trunk') and len(n)>1])
+offS=lambda q:abs(q.x-10) if HOME else BV.distance(q)+4      # metres from the middle of the Strip
 main=unary_union([LineString(P(i)).buffer(w/2,cap_style='flat',join_style='round') for i,b,h,L,w,t in drive if b in('primary','secondary')]).buffer(1.2).buffer(-1.2)
 side=unary_union([LineString(P(i)).buffer(w/2,cap_style='round') for i,b,h,L,w,t in drive if b in('unclassified','service')]).buffer(1.5).buffer(-1.5)
 road=unary_union([main,side.difference(solid.buffer(.4))]).difference(LAKE.buffer(2)).intersection(AREA).simplify(.06)
@@ -101,19 +128,20 @@ paths=unary_union([LineString(P(i)).buffer(3.2) for i,t in foot.items() if len(W
 green=[Polygon(P(i)).buffer(0) for i,(n,t) in W.items() if len(n)>3 and n[0]==n[-1] and (t.get('leisure') in('garden','park') or t.get('landuse')=='grass')]
 land=AREA.difference(unary_union([road,solid.buffer(.3),LAKE.buffer(4),paths.buffer(.6),unary_union([g for _,g in pools]).buffer(3)]))
 beds=land.buffer(-3.2).buffer(2.2)                       # leftover ground away from paths, walls and kerbs becomes planting
-strip=box(-60,Y0,60,Y1); beds=unary_union([p.simplify(.2) for p in polys(beds.difference(box(20,40,235,140))) if p.area>45]+[g.intersection(land.buffer(-.8)) for g in green if g.intersects(AREA)])
+strip=box(-60,Y0,60,Y1); beds=unary_union([p.simplify(.2) for p in polys(beds.difference(box(20,40,235,140) if HOME else Polygon())) if p.area>45]+[g.intersection(land.buffer(-.8)) for g in green if g.intersects(AREA)])
 beds=unary_union([p for p in polys(beds) if p.area>20]+polys(med))
 walk=AREA.difference(unary_union([road,LAKE,unary_union([g for _,g in pools])]))
 
 # ---------------------------------------------------------------- paint
 MK=[] # x,z,dx,dz(half length),halfwidth,kind 0 white 1 yellow
+roadQ=prep(road)
 def dash(ls,off,l,g,w,c,trim=0):
     q=ls.parallel_offset(off,'left') if abs(off)>.01 else ls
     if q.is_empty or q.geom_type!='LineString': return
     d=trim
     while d<q.length-trim-.5:
         e=min(d+l,q.length-trim); a,b=q.interpolate(d),q.interpolate(e); L=math.hypot(b.x-a.x,b.y-a.y)
-        if L>.3 and road.contains(Point((a.x+b.x)/2,(a.y+b.y)/2)): MK.append([round((a.x+b.x)/2,2),round(-(a.y+b.y)/2,2),round((b.x-a.x)/2,2),round(-(b.y-a.y)/2,2),w,c])
+        if L>.3 and roadQ.contains(Point((a.x+b.x)/2,(a.y+b.y)/2)): MK.append([round((a.x+b.x)/2,2),round(-(a.y+b.y)/2,2),round((b.x-a.x)/2,2),round(-(b.y-a.y)/2,2),w,c])
         d+=l+g
 cross=[]
 for i,t in foot.items():
@@ -189,19 +217,20 @@ def fill(g,v,im=grid,s=G):
         cv2.fillPoly(m,[q(p.exterior)],1,shift=4); [cv2.fillPoly(m,[q(r)],0,shift=4) for r in p.interiors]; im[m>0]=v
 fill(road,60);fill(beds,120)
 for _,g in pools: fill(g,180)
-fill(LAKE,180); fill(LAKE.buffer(.7).difference(LAKE),255); fill(unary_union([b['g'] for b in B if b['b']<1 and not b['k']]),255)
+fill(LAKE,180); fill(LAKE.buffer(.7).difference(LAKE),255); fill(solid,255)
 cv2.imwrite(OUT+'/walk.png',grid)
 
 # ---------------------------------------------------------------- trees and street furniture
 TR=[] # x z kind(0 fan palm 1 date palm 2 cypress 3 round) size
-free=lambda x,y,r=.8:not solid.buffer(r).contains(Point(x,y)) and not road.buffer(.3).contains(Point(x,y)) and not LAKE.buffer(.6).contains(Point(x,y)) and AREA.contains(Point(x,y)) and not deck.buffer(1).contains(Point(x,y))
+solP=lru_cache(None)(lambda r:prep(solid.buffer(r))); roadP=prep(road.buffer(.3)); lakeP=prep(LAKE.buffer(.6)); areaP=prep(AREA); deckP=prep(deck.buffer(1)); SR=unary_union([solid,road])
+free=lambda x,y,r=.8:areaP.contains(Point(x,y)) and not roadP.contains(Point(x,y)) and not solP(r).contains(Point(x,y)) and not lakeP.contains(Point(x,y)) and not deckP.contains(Point(x,y))
 def tree(x,y,k,s=None):
     if free(x,y) and all((x-a[0])**2+(y+a[1])**2>9 for a in TR): TR.append([round(x,1),round(-y,1),k,round(float(s or rng.uniform(.82,1.18)),2)])
 for n,t in NT.items():
-    if t.get('natural')=='tree': tree(*N[n],2 if N[n][0]<-20 and -220<N[n][1]<110 else 1)
+    if t.get('natural')=='tree': tree(*N[n],2 if HOME and N[n][0]<-20 and -220<N[n][1]<110 else 1)
 for i,(n,t) in W.items():
     if t.get('natural')=='tree_row':
-        l=LineString(P(i)); [tree(l.interpolate(d).x,l.interpolate(d).y,2 if l.centroid.x<-20 and abs(l.centroid.y+50)<170 else 0) for d in np.arange(0,l.length,8)]
+        l=LineString(P(i)); [tree(l.interpolate(d).x,l.interpolate(d).y,2 if HOME and l.centroid.x<-20 and abs(l.centroid.y+50)<170 else 0) for d in np.arange(0,l.length,8)]
 for p in polys(med):                                             # palms down the median
     b=p.minimum_rotated_rectangle; c=np.array(b.exterior.coords); e=sorted([(math.dist(c[k],c[k+1]),k) for k in range(4)],reverse=True)[0][1]; a,d=(c[e]+c[(e+3)%4])/2,(c[e+1]+c[(e+2)%4])/2; n=int(math.dist(a,d)/9.5)
     for k in range(n):
@@ -212,13 +241,15 @@ for p in polys(main.buffer(1.9)):
     l=LineString(p.exterior.coords)
     for d in np.arange(0,l.length,11.5):
         q=l.interpolate(d)
-        if walk.contains(q) and abs(q.x-10)<60: tree(q.x,q.y,0)
+        if walk.contains(q) and offS(q)<60: tree(q.x,q.y,0)
+MP=polys(med)
 for p in polys(beds):
-    if p in polys(med): continue
+    pin=prep(p.buffer(-1.2))
+    if p in MP: continue
     x0,y0,x1,y1=p.bounds
     for _ in range(int(min(60,p.area/62))):
         q=Point(rng.uniform(x0,x1),rng.uniform(y0,y1))
-        if p.buffer(-1.2).contains(q): tree(q.x,q.y,int(rng.choice([0,1,2,3],p=[.34,.24,.18,.24])))
+        if pin.contains(q): tree(q.x,q.y,int(rng.choice([0,1,2,3],p=[.34,.24,.18,.24])))
 l=LineString(LAKE.buffer(5.2).exterior.coords)
 for d in np.arange(0,l.length,10):
     q=l.interpolate(d)
@@ -235,11 +266,12 @@ for d in np.arange(2,l.length,13):
     q=l.interpolate(d)
     if free(q.x,q.y,.4): LP.append([round(q.x,1),round(-q.y,1),0,0,1])
 BO=[] # bollards along the Strip kerb
+medP,xzP,sideP,deckI,walkP=prep(med.buffer(2)),prep(xz.buffer(1.2)),prep(side.buffer(1)),prep(deck.buffer(-1)),prep(walk)
 for p in polys(main.buffer(.55)):
     l=LineString(p.exterior.coords)
     for d in np.arange(0,l.length,1.75):
         q=l.interpolate(d)
-        if walk.contains(q) and not med.buffer(2).contains(q) and not xz.buffer(1.2).contains(q) and abs(q.x-9)<34 and not side.buffer(1).contains(q) and not deck.buffer(-1).contains(q): BO.append([round(q.x,1),round(-q.y,1)])
+        if walkP.contains(q) and not medP.contains(q) and not xzP.contains(q) and (abs(q.x-9)<34 if HOME else BV.distance(q)<30) and not sideP.contains(q) and not deckI.contains(q): BO.append([round(q.x,1),round(-q.y,1)])
 print('trees',len(TR),'lamps',len(LP),'bollards',len(BO),'marks',len(MK))
 
 # ---------------------------------------------------------------- traffic graph: ways cut where they meet
@@ -282,7 +314,7 @@ for i,t in foot.items():
         za=HB if a in hn else 0; zb=HB if b in hn else 0
         if not st and za!=zb: za=zb=HB if br else 0
         if st and za==zb: continue
-        w=1.7 if br else .45 if st else 1.7 if l.buffer(2.2).intersection(unary_union([solid,road])).area<2 else .8
+        w=1.7 if br else .45 if st else 1.7 if l.buffer(2.2).intersection(SR).area<2 else .8
         PE.append([pn(a),pn(b),w,1 if br else 2 if st else 0,round(l.length,1)])
 pnodes=[None]*len(PN)
 for n,k in PN.items(): pnodes[k]=[round(N[n][0],1),round(-N[n][1],1),HB if n in hn else 0]
@@ -292,7 +324,7 @@ s=1.0; lw,lh=int(X1-X0),int(Y1-Y0); col=np.zeros((lh,lw,3),np.float32)
 GL={'lago':(1,.72,.38),'lagopod':(1,.7,.36),'lumpod':(1,.66,.3),'lumiere':(.9,.7,.5),'imppod':(.95,.82,.62),'imperator':(.7,.75,.9),'novapod':(.55,.45,1),'nova':(.5,.45,.9),'rospod':(1,.25,.5),'rosada':(1,.35,.6),'spurpod':(1,.45,.2),'starpod':(1,.2,.45),'velvet':(.85,.35,.8),'loop':(.4,.6,1),'shop':(1,.62,.35),'metal':(.75,.8,1),'plain':(.7,.6,.5),'park':(.5,.5,.45),'glass':(.5,.6,.75)}
 for b in B:
     m=np.zeros((lh,lw),np.uint8); fill(b['g'].buffer(3.5),1,m,1); fill(b['g'].buffer(-.5),0,m,1); q=GL.get(b['s'],(.7,.6,.5)); near=np.zeros((lh,lw),np.float32); near[m>0]=1.0
-    d=abs(b['g'].centroid.x-10)-math.sqrt(b['g'].area)/2; k=1.0 if d<90 else .45
+    d=offS(b['g'].centroid)-math.sqrt(b['g'].area)/2; k=1.0 if d<90 else .45
     for c in range(3): col[...,c]=np.maximum(col[...,c],near*q[c]*k)
 col=cv2.GaussianBlur(col,(0,0),7)*1.25+cv2.GaussianBlur(col,(0,0),22)*.7
 sp=np.zeros((lh,lw,3),np.float32)
@@ -301,12 +333,13 @@ for x,z,dx,dz,k in LP:
     if 0<=u<lw and 0<=v<lh: sp[v,u]+=np.array([1,.74,.46])*(150 if k==0 else 60)
 col+=cv2.GaussianBlur(sp,(0,0),5.5); col+=np.array([.035,.03,.05])
 ao=np.ones((lh,lw),np.float32); m=np.zeros((lh,lw),np.uint8); fill(solid,1,m,1); ao-=cv2.GaussianBlur(m.astype(np.float32),(0,0),2.2)*.62
-cv2.imwrite(OUT+'/light.jpg',(np.clip(col/2.2,0,1)**.5*255).astype(np.uint8)[...,::-1],[1,90]); cv2.imwrite(OUT+'/shade.jpg',(np.clip(ao,0,1)*255).astype(np.uint8),[1,88])
+if BL: np.savez_compressed(OUT+'/../../.bake_'+BL+'.npz',col=np.clip(col/2.2,0,1)**.5,ao=np.clip(ao,0,1))
+else: cv2.imwrite(OUT+'/light.jpg',(np.clip(col/2.2,0,1)**.5*255).astype(np.uint8)[...,::-1],[1,90]); cv2.imwrite(OUT+'/shade.jpg',(np.clip(ao,0,1)*255).astype(np.uint8),[1,88])
 
 # ---------------------------------------------------------------- wider city: silhouettes and a painted ground
 far=[];seen=set(W)
-if len(sys.argv)>1:
-    FR=2600; im=np.full((2048,2048,3),(118,140,158),np.uint8); k=2048/(2*FR); U=lambda p:np.round((np.array(p)*[1,-1]+FR)*k*16).astype(np.int32); lines=[]
+if HOME and len(sys.argv)>1:
+    FR=4000; im=np.full((3072,3072,3),(118,140,158),np.uint8); k=3072/(2*FR); U=lambda p:np.round((np.array(p)*[1,-1]+FR)*k*16).astype(np.int32); lines=[]
     for f in sorted(glob.glob(sys.argv[1]+'/*.osm')):
         fn,ft,fw,fr=load(f)
         for t,ms in fr:
@@ -325,13 +358,14 @@ if len(sys.argv)>1:
                 if h<1: h=11 if a>4000 else 7 if a>700 else 5
                 if h>320 or a<(90 if h>15 else 420): continue
                 if abs(c[0])>FR or abs(c[1])>FR: continue
-                g=g.simplify(1.2 if h>40 else 2.5); far.append((h,a,t.get('name',''),ring(g.exterior)))
+                g=g.simplify(1.2 if h>40 else 2.5); bk=next((j for j,(a0,a1,z0,z1) in enumerate(BLOCKS.values(),1) if a0<=c[0]<=a1 and z0<=-c[1]<=z1),0)
+                far.append((h,a,t.get('name',''),ring(g.exterior),bk))
             elif t.get('highway') in('motorway','trunk','primary','secondary','tertiary','residential','unclassified','service','motorway_link'): lines.append((p,t))
             elif t.get('landuse')=='grass' or t.get('leisure') in('park','golf_course','pitch'): cv2.fillPoly(im,[U(p)],(74,112,96),shift=4)
             elif t.get('amenity')=='parking' or t.get('landuse')in('railway',): cv2.fillPoly(im,[U(p)],(98,100,104),shift=4)
     for p,t in lines:
         w={'motorway':20,'motorway_link':9,'trunk':18,'primary':14,'secondary':13,'tertiary':10}.get(t['highway'],6); cv2.polylines(im,[U(p)],False,(78,76,76),max(1,int(w*k+.6)),cv2.LINE_AA,4)
-    cv2.imwrite(OUT+'/far.jpg',cv2.GaussianBlur(im,(0,0),.6),[1,80]); far.sort(key=lambda q:-q[0]*q[1]**.5); print('far',len(far),[ (f[2],f[0]) for f in far[:14]]); far=far[:3400]
+    cv2.imwrite(OUT+'/far.jpg',cv2.GaussianBlur(im,(0,0),.6),[1,80]); far.sort(key=lambda q:-q[0]*q[1]**.5); print('far',len(far),[ (f[2],f[0]) for f in far[:14]]); far=far[:5200]
 # ---------------------------------------------------------------- small map for the HUD
 ms=2; mm=np.full((int((Y1-Y0)*ms),int((X1-X0)*ms),3),(58,44,40),np.uint8)
 fill(road,(96,82,78),mm,ms); fill(beds,(66,84,52),mm,ms); fill(unary_union([b['g'] for b in B]),(92,62,74),mm,ms); fill(LAKE,(196,146,54),mm,ms)
@@ -343,5 +377,13 @@ D=dict(b=[X0,-Y1,X1,-Y0],road=tri(road),curb=[ring(r) for p in polys(road) for r
   b_=[],trees=[c for t in TR for c in t],lamps=[c for t in LP for c in t],boll=[c for t in BO for c in t],seg=seg,sig=sigs,pn=pnodes,pe=PE,jets=fount,HB=HB)
 for b in sorted(B,key=lambda b:-b['g'].area):
     for p in polys(b['g']): D['b_'].append(dict(i=b['id'],s=b['s'],h=round(b['h'],1),b=round(b['b'],1),k=b['k'],r=[ring(p.exterior)]+[ring(r) for r in p.interiors],t=tri(p)['i']))
-json.dump(D,open(OUT+'/block.json','w'),separators=(',',':')); json.dump([[round(f[0]),*[round(c) for c in f[3]]] for f in far],open(OUT+'/far.json','w'),separators=(',',':'))
+if BL: # low planting is scattered here, the game only draws it
+    bu=[]; bg=np.zeros_like(grid); fill(beds.buffer(-.7),1,bg)
+    for _ in range(60000):
+        if len(bu)>=3600: break
+        x,y=rng.uniform(X0,X1),rng.uniform(Y0,Y1)
+        if bg[int((Y1-y)*G),int((x-X0)*G)] and (offS(Point(x,y))<230 or rng.random()<.35): bu+=[round(x,1),round(-y,1)]
+    D['bush']=bu; D['v']=[[q[0],round(-q[1],1)] for q in []]
+json.dump(D,open(OUT+'/block.json','w'),separators=(',',':'))
+if HOME and len(sys.argv)>1: json.dump([[round(f[0])+f[4]*1000,*[round(c) for c in f[3]]] for f in far],open(OUT+'/far.json','w'),separators=(',',':'))
 print('buildings',len(D['b_']),'road',round(road.area),'jets',len(fount),'seg',len(seg),'ped',len(PE),'sig',len(sigs)); os.system(f'ls -la {OUT}')

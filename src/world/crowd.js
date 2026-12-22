@@ -2,13 +2,15 @@
 import { rng } from './common.js';
 import { createPeople, guest, look, ACT } from './people.js';
 export function createCrowd(scene, D, low, walk, mid, DATA) {
-  const P = createPeople(scene, low || mid, DATA, low), r = rng(17), N = D.pn, E = D.pe, adj = N.map(() => []); E.forEach((e, i) => { adj[e[0]].push(i); adj[e[1]].push(i); });
+  const P = createPeople(scene, low || mid, DATA, low), r = rng(17), N = D.pn.slice(), E = D.pe.slice(), adj = N.map(() => []); E.forEach((e, i) => { adj[e[0]].push(i); adj[e[1]].push(i); });
   const n = low ? 110 : mid ? 170 : 260, ppl = Array.from({ length: n }, () => ({ l: guest(r, r() < 0.06), sc: 0.94 + r() * 0.12, v: 0.9 + r() * 0.75, ph: r() * 60, o: (r() - 0.5) * 2, on: false })), cells = {}; E.forEach((e, i) => { const x = (N[e[0]][0] + N[e[1]][0]) / 2, z = (N[e[0]][1] + N[e[1]][1]) / 2, k = Math.floor(x / 40) + ',' + Math.floor(z / 40), w = Math.ceil(e[4] / 5) * (Math.abs(x - 8) < 60 ? 2 : 1); for (let q = 0; q < w; q++) (cells[k] ||= []).push(i); });
   const put = (p, c, near) => { for (let t = 0; t < 12; t++) { const a = r() * 6.28, d = near ? r() * 150 : 70 + r() * 85, l = cells[Math.floor((c.x + Math.cos(a) * d) / 40) + ',' + Math.floor((c.z + Math.sin(a) * d) / 40)]; if (!l) continue; p.e = l[(r() * l.length) | 0]; p.f = r() < 0.5; p.t = r() * E[p.e][4]; p.on = true; p.x = undefined; return; } p.on = false; };
   /* spectators at the lake rail */
   const rail = [], R = D.laker; { const m = R.length / 2; let acc = 0; for (let i = 0; i < m; i++) { const j = (i + 1) % m, x0 = R[i * 2], z0 = R[i * 2 + 1], x1 = R[j * 2], z1 = R[j * 2 + 1], L = Math.hypot(x1 - x0, z1 - z0); acc += L; if (acc < 2.4 || (x0 < -35 && r() < 0.5)) continue; const cx = -105 - x0, cz = 40 - z0, q = Math.hypot(cx, cz), nx = -cx / q, nz = -cz / q, x = x0 + nx * (1.05 + r() * 0.5), z = z0 + nz * (1.05 + r() * 0.5); if (walk.at(x, z) !== 0) continue; acc = 0; rail.push({ x, z, h: Math.atan2(cx, cz) + (r() - 0.5) * 0.5, l: guest(r, r() < 0.08), a: [ACT.idle, ACT.text, ACT.photo, ACT.photo, ACT.talk][(r() * 5) | 0], ph: r() * 60, k: r() }); } }
   let t = 0;
   return {
+    /* pavements of another block; they stay known, people only ever walk near the player */
+    addGraph(G) { const o = N.length, e0 = E.length; G.pn.forEach((p) => { N.push(p); adj.push([]); }); G.pe.forEach((e, i) => { const q = [e[0] + o, e[1] + o, e[2], e[3], e[4]], a = N[q[0]], b = N[q[1]]; E.push(q); adj[q[0]].push(e0 + i); adj[q[1]].push(e0 + i); const k = Math.floor((a[0] + b[0]) / 80) + ',' + Math.floor((a[1] + b[1]) / 80), w = Math.ceil(q[4] / 5); for (let j = 0; j < w; j++) (cells[k] ||= []).push(e0 + i); }); },
     P, ppl, rail,
     update(dt, cam, me, show, night) {
       t += dt; P.begin(cam); const c = me; if (!this.ready) { this.ready = true; ppl.forEach((p) => put(p, c, true)); }

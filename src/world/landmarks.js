@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { G, Bag, lit, rng, canvasTex, clamp } from './common.js';
 import { glowMat } from './ground.js';
+import { skyline } from './iconic.js';
 export const NAMES = [
   { id: 'lago', t: 'LAGO GRANDE', c: '#ffcf87', f: '600 92px Georgia' }, { id: 'lumiere', t: 'LUMIÈRE', c: '#9fd0ff', f: 'italic 600 100px Georgia' }, { id: 'imperator', t: 'IMPERATOR', c: '#ffe2a8', f: '700 92px Georgia' }, { id: 'nova', t: 'NOVA', c: '#c39bff', f: '300 120px Figtree' },
   { id: 'rosada', t: 'Rosada', c: '#ff5f9e', f: '400 126px "Tilt Neon"' }, { id: 'spur', t: 'LUCKY SPUR', c: '#ffb04d', f: '700 90px Figtree' }, { id: 'star', t: 'STARLINE', c: '#ff5c7c', f: '700 104px Figtree' }, { id: 'velvet', t: 'The Velvet', c: '#e59bff', f: '400 108px "Tilt Neon"' }
@@ -67,6 +68,6 @@ export function createLandmarks(scene, D, M, T, low) {
   /* names high on the towers, facing the Strip */
   const tower = { '134795273': [3, 26, 9], '134921373': [6, 22, 8], '126267789': [2, 34, 9], '1176928048': [2, 36, 9], '115766962': [4, 30, 11], '115766957': [4, 26, 11], '27897922': [5, 34, 9], '27897921': [5, 24, 9], '61239326': [7, 24, 9], '25723909': [0, 30, 12] };
   D.b_.forEach((b) => { const q = tower[b.i]; if (!q) return; const R = b.r[0]; let best = null; for (let i = 0; i < R.length / 2; i++) { const j = (i + 1) % (R.length / 2), x0 = R[i * 2], z0 = R[i * 2 + 1], x1 = R[j * 2], z1 = R[j * 2 + 1], L = Math.hypot(x1 - x0, z1 - z0); if (L < 9) continue; const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; let nx = (z1 - z0) / L, nz = -(x1 - x0) / L; let cx = 0, cz = 0; for (let k = 0; k < R.length; k += 2) { cx += R[k]; cz += R[k + 1]; } cx /= R.length / 2; cz /= R.length / 2; if (nx * (mx - cx) + nz * (mz - cz) < 0) { nx = -nx; nz = -nz; } const to = Math.hypot(10 - mx, 40 - mz), dot = (nx * (10 - mx) + nz * (40 - mz)) / to, sc = Math.min(L, q[1]) * (0.3 + dot); if (!best || sc > best.sc) best = { sc, mx, mz, nx, nz, L }; } if (best) name(q[0], best.mx, b.h - q[2], best.mz, Math.min(q[1], best.L * 0.92), Math.atan2(best.nx, best.nz), 0.5); });
-  add(frame.build(), M.dark); add(scr.build(), sm, 0, 0); add(pyl.build(), lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), { key: 'pyl' })); add(hot.build(), glowMat(0.5, 3), 0, 0); const nq = add(nb.build(), nm, 0, 0); nq.renderOrder = 3;
+  skyline(scene, M, canvasTex, G); add(frame.build(), M.dark); add(scr.build(), sm, 0, 0); add(pyl.build(), lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), { key: 'pyl' })); add(hot.build(), glowMat(0.5, 3), 0, 0); const nq = add(nb.build(), nm, 0, 0); nq.renderOrder = 3;
   return { update(t) { wheel.children.forEach((c) => { c.rotation.x = t * 0.012; }); }, orb, screens: sm };
 }
