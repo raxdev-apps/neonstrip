@@ -10,7 +10,7 @@ export function iconic(id, scene, M) {
   let later = null;
   if (id === 's1') {
     /* lit by lamps at night, so it is drawn with the facades */
-    const fl = new Bag({ aS: 4, aF: 2 }), E = { aS: [IX.flood, 0.5, 40, 2], aF: [0, 1] }, g0 = fl.geo.bind(fl), b0 = fl.box.bind(fl), body = fl; fl.geo = (g, c) => g0(g, c.map((v) => v * v * 0.9), E); fl.box = (x, y, z, w, h, d, ry = 0, c = [1, 1, 1]) => b0(x, y, z, w, h, d, ry, c); later = () => add(fl, facade());
+    const fl = new Bag({ aS: 4, aF: 2 }), E = { aS: [IX.flood, 0.5, 40, 2], aF: [0, 1] }, g0 = fl.geo.bind(fl), b0 = fl.box.bind(fl), body = fl; fl.geo = (g, c) => g0(g, c.map((v) => v * v * 0.9), E); fl.box = (x, y, z, w, h, d, ry = 0, c = [1, 1, 1]) => { if (c !== brick) return b0(x, y, z, w, h, d, ry, c); const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g0(g.translate(x, y + h / 2, z), [0.46, 0.20, 0.13], { ...E, aS: [IX.floodb, 0.5, 40, 2] }); }; later = () => add(fl, facade());
     /* corner of the towers: green statue with a torch, red track above the roofs, stone rotunda and two brick turrets */
     const cu = [0.42, 0.66, 0.54], st = [0.42, 0.42, 0.42], cream = [1.05, 0.95, 0.80], brick = [0.72, 0.36, 0.18], teal = [0.16, 0.48, 0.44], cyl = (r0, r1, h, x, y, z, c, n = 14) => body.geo(new THREE.CylinderGeometry(r1, r0, h, n).translate(x, y + h / 2, z), c), ball = (r, x, y, z, c, sx = 1, sy = 1, sz = 1) => body.geo(new THREE.SphereGeometry(r, 14, 10).scale(sx, sy, sz).translate(x, y, z), c);
     { const x = -40, z = 1312; const pb = (dx, y, dz, w, h, d, c) => { const cs = Math.cos(0.5), sn = Math.sin(0.5); body.box(x + dx * cs + dz * sn, y, z - dx * sn + dz * cs, w, h, d, 0.5, c); }, s2 = [0.50, 0.49, 0.47];
