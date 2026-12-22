@@ -33,6 +33,16 @@ export class Bag {
   box(x, y, z, w, h, d, ry = 0, col, ex) { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y + h / 2, z); return this.geo(g, col, ex); }
   build() { const g = new THREE.BufferGeometry(), f = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('color', f(this.c, 3)); for (const k in this.xs) g.setAttribute(k, f(this.x[k], this.xs[k])); return g; }
 }
+/* neighbouring triangles share their corners: the chip works out each corner once and gets about a third less data. The picture stays the same */
+export function weld(g) {
+  const names = Object.keys(g.attributes); if (g.index || !g.attributes.position || names.some((k) => g.attributes[k].isInstancedBufferAttribute || g.attributes[k].isInterleavedBufferAttribute)) return g;
+  const n = g.attributes.position.count, P = g.attributes.position.array, L = names.map((k) => [g.attributes[k].array, g.attributes[k].itemSize]), idx = new Uint32Array(n), src = new Uint32Array(n); let u = 0;
+  const same = (a, b) => { for (const [A, s] of L) for (let c = 0; c < s; c++) if (A[a * s + c] !== A[b * s + c]) return false; return true; };
+  for (let i = 0; i < n; i++) { let f = -1; for (let j = u - 1; j >= 0 && j >= u - 9; j--) { const q = src[j]; if (P[q * 3] === P[i * 3] && P[q * 3 + 1] === P[i * 3 + 1] && P[q * 3 + 2] === P[i * 3 + 2] && same(q, i)) { f = j; break; } } if (f < 0) { src[u] = i; f = u++; } idx[i] = f; }
+  if (u > n * 0.9) return g;
+  for (const k of names) { const a = g.attributes[k], s = a.itemSize, A = a.array, o = new A.constructor(u * s); for (let i = 0; i < u; i++) for (let c = 0; c < s; c++) o[i * s + c] = A[src[i] * s + c]; const q = new THREE.BufferAttribute(o, s, a.normalized); q.usage = a.usage; g.setAttribute(k, q); }
+  g.setIndex(new THREE.BufferAttribute(u < 65536 ? new Uint16Array(idx) : idx, 1)); return g;
+}
 /* cuts a merged mesh into tiles, so what is behind the camera is never sent to the graphics chip */
 export function tiles(g, size = 210) { g = g.index ? g.toNonIndexed() : g; const A = g.attributes, P = A.position.array, C = {}; for (let i = 0; i < A.position.count; i += 3) { const j = i * 3, k = Math.floor((P[j] + P[j + 3] + P[j + 6]) / 3 / size) + ',' + Math.floor((P[j + 2] + P[j + 5] + P[j + 8]) / 3 / size); (C[k] ||= []).push(i); } return Object.values(C).map((l) => { const o = new THREE.BufferGeometry(); for (const n in A) { const s = A[n].itemSize, a = A[n].array, b = new Float32Array(l.length * 3 * s); l.forEach((i, q) => b.set(a.subarray(i * s, (i + 3) * s), q * 3 * s)); o.setAttribute(n, new THREE.BufferAttribute(b, s)); } o.computeBoundingSphere(); return o; }); }
 export const area2 = (r) => { let a = 0; for (let i = 0, n = r.length / 2; i < n; i++) { const j = (i + 1) % n; a += r[i * 2] * r[j * 2 + 1] - r[j * 2] * r[i * 2 + 1]; } return a / 2; };

@@ -3,11 +3,15 @@
 import { materials, createGround } from './world/ground.js';
 import { createCity } from './world/city.js';
 import { iconic } from './world/iconic.js';
+import { weld } from './world/common.js';
+import { DataUtils } from 'three';
 console.warn = () => {}; /* textures stay on the page, three.js remarks on that */
+/* half precision is plenty for colours and looks */
+const known = new Map(), half = (v) => { let h = known.get(v); if (h === undefined) { h = DataUtils.toHalfFloat(v); if (known.size < 5000) known.set(v, h); } return h; };
 const buf = [], keep = (a) => { if (!buf.includes(a.buffer)) buf.push(a.buffer); return a; };
 const pack = (m) => {
-  const g = m.geometry, A = {}, noUv = /^(conc|metal|dark)$/.test(m.material.name); if (!g.attributes.position.count) return null; if (!g.boundingSphere) g.computeBoundingSphere();
-  for (const k in g.attributes) { if (k === 'uv' && noUv) continue; const a = g.attributes[k]; if (k === 'normal') { const n = a.count, o = new Int8Array(n * 4), s = a.array; for (let i = 0; i < n; i++) { o[i * 4] = s[i * 3] * 127; o[i * 4 + 1] = s[i * 3 + 1] * 127; o[i * 4 + 2] = s[i * 3 + 2] * 127; } A[k] = [keep(o), 4, true]; } else A[k] = [keep(a.array), a.itemSize, false]; }
+  const g = weld(m.geometry), A = {}, noUv = /^(conc|metal|dark)$/.test(m.material.name); if (!g.attributes.position.count) return null; if (!g.boundingSphere) g.computeBoundingSphere();
+  for (const k in g.attributes) { if (k === 'uv' && noUv) continue; const a = g.attributes[k]; if (k === 'normal') { const n = a.count, o = new Int8Array(n * 4), s = a.array; for (let i = 0; i < n; i++) { o[i * 4] = s[i * 3] * 127; o[i * 4 + 1] = s[i * 3 + 1] * 127; o[i * 4 + 2] = s[i * 3 + 2] * 127; } A[k] = [keep(o), 4, true]; } else if (k === 'color' || k === 'aS' || k === 'aF') { const s = a.array, o = new Uint16Array(s.length); for (let i = 0; i < s.length; i++) o[i] = half(s[i]); A[k] = [keep(o), a.itemSize, false, 1]; } else A[k] = [keep(a.array), a.itemSize, false]; }
   const o = { mat: m.material.name, A, ix: g.index ? keep(g.index.array) : null, cast: m.castShadow, rec: m.receiveShadow, ro: m.renderOrder, small: !!m.userData.small, sp: g.boundingSphere };
   if (m.isInstancedMesh) { m.computeBoundingSphere(); o.im = keep(m.instanceMatrix.array); o.n = m.count; o.sp2 = m.boundingSphere; } const s = (q) => ({ x: q.center.x, y: q.center.y, z: q.center.z, r: q.radius }); o.sp = s(o.sp); if (o.sp2) o.sp2 = s(o.sp2); return o;
 };

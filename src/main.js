@@ -1,6 +1,6 @@
 import { shopTex, hedgeTex } from './world/shops.js';
 import * as THREE from 'three';
-import { G, LOD, canvasTex, clamp, mix, ss } from './world/common.js';
+import { G, LOD, weld, canvasTex, clamp, mix, ss } from './world/common.js';
 import { createSky } from './world/sky.js';
 import { materials, createGround, createWalk, joinWalks } from './world/ground.js';
 import { createBlocks } from './world/blocks.js';
@@ -59,6 +59,7 @@ async function load() {
 }
 /* every shader and texture is prepared behind the loading bar, also those of the lake mirror, so nothing stalls in play */
 async function warm() {
+  { const seen = new Set(); let t = performance.now(); const l = []; scene.traverse((o) => { if (o.isMesh && !seen.has(o.geometry)) { seen.add(o.geometry); l.push(o.geometry); } }); for (const g of l) { weld(g); if (performance.now() - t > 40) { await tick(); t = performance.now(); } } }
   const h = state.hour, keep = hook, all = []; scene.traverse((o) => { if (o.isMesh) all.push([o, o.frustumCulled]); });
   for (const [t, x, y, z, a, b, c] of [[17.2, -28, 3, 150, -60, 20, -40], [21.5, 26, 2, -40, -90, 45, 40]]) {
     W.sky.set(t, true); hook = (q) => { q.position.set(x, y, z); q.lookAt(a, b, c); q.updateMatrixWorld(); }; state.show = 20; W.lake.update(1, 20, aud.BT, 1);
@@ -177,8 +178,10 @@ function menu() {
 }
 /* quick trips between the parts of the Strip */
 const JUMPS = [[-25.5, 146, -2.72], [-30, 1150, 3.1], [-34, 1900, 3.1], [-20, 3420, 0.6], [110, -900, 3.4], [560, -1700, 3.6], [1130, -2800, 3.6], [552, -1236, 0.86], [-446, 2180, -0.98]];
-const jumps = () => open(`<h2>${L.jump}</h2>${JUMPS.map((_, i) => `<button class="btn" data-j="${i}">${L.parts[i]}</button>`).join('')}<button class="btn p" data-x>${L.back}</button>`, (c) => c.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x !== undefined) return closeSheet(); b.textContent = L.wait; await go(...JUMPS[+b.dataset.j]); closeSheet(); }));
-async function go(x, z, h) { if (inside) await leave(); if (me.car) { me.car = null; view.dist = 5.2; } await W.blocks.ready(x, z); let best = null; for (let i = 0; i < 400 && !best; i++) { const a = i * 2.4, d = Math.sqrt(i) * 1.6, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, f = W.walk.at(X, Z) === 0 ? W.walk.floor(X, Z, 0.5) : null; if (f !== null && f < 1 && W.walk.at(X + 1, Z) === 0 && W.walk.at(X - 1, Z) === 0) best = [X, f, Z]; } if (!best) return; Object.assign(me, { x: best[0], y: best[1], z: best[2], h, v: 0 }); view.yaw = h; view.mode = 'walk'; view.pitch = 0.03; first = true; W.crowd.ready = false; }
+const jumps = () => open(`<h2>${L.jump}</h2>${JUMPS.map((_, i) => `<button class="btn" data-j="${i}">${L.parts[i]}</button>`).join('')}<button class="btn p" data-x>${L.back}</button>`, (c) => c.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x !== undefined) return closeSheet(); b.textContent = L.wait; await fade(true); try { await go(...JUMPS[+b.dataset.j]); } finally { closeSheet(); fade(false); } }));
+async function go(x, z, h) { if (inside) await leave(); if (me.car) { me.car = null; view.dist = 5.2; } await W.blocks.ready(x, z); let best = null; for (let i = 0; i < 400 && !best; i++) { const a = i * 2.4, d = Math.sqrt(i) * 1.6, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, f = W.walk.at(X, Z) === 0 ? W.walk.floor(X, Z, 0.5) : null; if (f !== null && f < 1 && W.walk.at(X + 1, Z) === 0 && W.walk.at(X - 1, Z) === 0) best = [X, f, Z]; } if (!best) return; Object.assign(me, { x: best[0], y: best[1], z: best[2], h, v: 0 }); view.yaw = h; view.mode = 'walk'; view.pitch = 0.03; first = true; W.crowd.ready = false;
+  /* behind the dark: look once around, so everything here is on the graphics chip before the player sees it */
+  for (let i = 1; i <= 40; i++) { view.yaw = h + Math.min(1, i / 32) * 6.2832; first = true; await new Promise((q) => setTimeout(q, 17)); } view.yaw = h; first = true; calm = 0; }
 const views = () => open(`<h2>${L.views}</h2><ul class="vl">${VIEWS.map((v, i) => `<li class="${state.seen.includes(i) ? 'y' : ''}">${L.v[i]}<span>${state.seen.includes(i) ? '+$100' : Math.round(Math.hypot(v[0] - me.x, v[2] - me.z)) + ' m'}</span></li>`).join('')}</ul><button class="btn p">${L.back}</button>`, (c) => c.querySelector('.btn').addEventListener('click', closeSheet));
 
 /* ------------------------------------------------------------------ speed test: five fixed shots, day and night */
