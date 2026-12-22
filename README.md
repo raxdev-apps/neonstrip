@@ -30,7 +30,7 @@ Never edit `index.html` or `game.js` by hand. Edit `src/` and build.
 
 `tools/map/blok1.osm` is the OpenStreetMap export. `python3 tools/map/bake.py [folder of wider .osm tiles]` writes `map/`; without the folder the wider skyline is lost, so keep `far.json` and `far.jpg`. 1 unit is 1 metre, +x is east, +z is south, origin 36.1133 N 115.1730 W.
 
-Map data © OpenStreetMap contributors, ODbL. The credit on the title screen and in the menu must stay. Materials: Poly Haven, CC0 (`tools/map/materials.py`).
+Map data © OpenStreetMap contributors, ODbL. The credit on the title screen and in the menu must stay. Materials: Poly Haven, CC0 (`tools/map/materials.py`). People: MakeHuman base mesh and targets, CC0 (`tools/people`: `bake.py` makes bodies, clothes and hair, `pack.mjs` writes `map/people.bin`; needs a clone of makehumancommunity/makehuman and `npm i --no-save meshoptimizer`).
 
 All resort names, signs and adverts are invented. Do not add real names or logos.
 

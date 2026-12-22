@@ -1,9 +1,9 @@
 /* Shared light, uniforms and small geometry helpers. 1 unit = 1 metre, +x east, +z south. */
 import * as THREE from 'three';
-export const G = { uNight: { value: 0 }, uT: { value: 0 }, uLM: { value: null }, uSH: { value: null }, uB: { value: new THREE.Vector4() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uWarm: { value: 0 }, uShow: { value: 0 } };
+export const G = { uNight: { value: 0 }, uT: { value: 0 }, uLM: { value: null }, uSH: { value: null }, uB: { value: new THREE.Vector4() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uWarm: { value: 0 }, uShow: { value: 0 }, uDet: { value: null } };
 export const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const LIGHT = `uniform float uNight,uT; uniform sampler2D uLM,uSH; uniform vec4 uB; varying vec3 vWp;
+export const LIGHT = `uniform float uNight,uT; uniform sampler2D uLM,uSH,uDet; uniform vec4 uB; varying vec3 vWp;
   vec3 cityGlow(vec3 p){ vec2 u=(p.xz-uB.xy)*uB.zw; vec2 e=step(vec2(0.),u)*step(u,vec2(1.)); vec3 c=texture2D(uLM,vec2(u.x,1.-u.y)).rgb; return c*c*2.2*e.x*e.y; }
   float contact(vec3 p){ vec2 u=(p.xz-uB.xy)*uB.zw; vec2 e=step(vec2(0.),u)*step(u,vec2(1.)); return mix(1.,texture2D(uSH,vec2(u.x,1.-u.y)).r,e.x*e.y); }`;
 const WP = `\n vec4 wq=vec4(transformed,1.);\n #ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n #endif\n vWp=(modelMatrix*wq).xyz;`;
