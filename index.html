@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
 #stat{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st));border-radius:18px;padding:8px 14px 9px;display:grid;gap:1px}#stat b{font:700 22px/1.1 var(--ui);font-variant-numeric:tabular-nums}#stat span{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:13px}#stat em{font-style:normal;font-variant-numeric:tabular-nums}
 #h-sun{width:9px;height:9px;border-radius:9px;background:var(--am);box-shadow:0 0 8px var(--am)}
-#goal{position:absolute;left:calc(12px + var(--sl));top:calc(78px + var(--st));border-radius:15px;padding:8px 13px;max-width:min(56vw,300px);text-align:left;font-size:13.5px;line-height:1.3}#goal small{display:block;color:var(--am);font-weight:600;font-size:12px}
+#goal{position:absolute;left:calc(12px + var(--sl));top:calc(88px + var(--st));border-radius:15px;padding:8px 13px;max-width:min(56vw,300px);text-align:left;font-size:13.5px;line-height:1.3}#goal small{display:block;color:var(--am);font-weight:600;font-size:12px}
 #right{position:absolute;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:grid;justify-items:end;gap:9px}#mini{width:116px;height:116px;border-radius:50%;border:2px solid rgba(255,226,196,.35);box-shadow:0 6px 22px rgba(10,4,20,.4);background:#2a2431;pointer-events:auto}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}.i{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
 #stick{position:absolute;left:calc(26px + var(--sl));bottom:calc(30px + var(--sb));width:124px;height:124px;border-radius:50%;background:rgba(28,19,38,.32);border:1.5px solid rgba(255,226,196,.26);transition:opacity .2s}#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,244,230,.86);box-shadow:0 4px 14px rgba(10,4,20,.4)}
@@ -56,12 +56,14 @@ body.in #mini,body.in [data-a=drone],body.in [data-a=hour],body.in #b-brk{displa
 .tb{display:inline-block;width:64px;height:7px;border-radius:4px;background:rgba(255,226,196,.2);vertical-align:middle;margin:0 4px;overflow:hidden}.tb i{display:block;height:100%;border-radius:4px}
 body.gar #mini,body.gar [data-a=drone],body.gar [data-a=hour]{display:none!important}
 .deal h2{font-size:21px}.deal .hr{color:#ff7a88;letter-spacing:1px;font-size:17px}.deal .no{font-weight:700;color:var(--mu)}.deal .bj{padding:10px}.gs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gu{position:relative;border-radius:14px;padding:6px;border:2px solid transparent;min-width:0;text-align:center}.gu.now,.dl.now{border-color:#ffc861;background:rgba(255,200,97,.13)}.dl{border:2px solid transparent;border-radius:14px;padding:4px 8px}.gu.off{opacity:.6}.gu small{display:inline}.gu .hand{min-height:66px;justify-content:center}.gu .cd{width:42px;height:62px;padding:3px 4px;border-radius:7px}.gu .cd+.cd{margin-left:-22px}.gu .cd b{font-size:16px}.gu .cd span{font-size:21px}.deal .dl .hand{min-height:76px}.deal .dl .cd{width:52px;height:74px}.gu q{quotes:none;display:inline-grid;place-items:center;min-width:40px;height:22px;border-radius:11px;background:#1b8a4e;color:#fff;font:700 12px/1 var(--ui);padding:0 6px;margin-top:4px}.gu u{display:block;text-decoration:none;min-height:19px;margin-top:3px;font:700 13px/1.3 var(--ui);color:#ffd98a}.deal .acts .btn{min-height:58px;font-size:16px;margin:0}
+#h-bar{display:block;height:5px;margin-top:3px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none;min-width:74px}#h-en{display:block;height:100%;width:100%;border-radius:3px;background:#4fe08a;transition:width .4s}
+body.den #b-run{display:none!important}.fit .btn{display:flex;justify-content:space-between;align-items:center;gap:12px}.fit .btn small{opacity:.8;font-weight:600}.fit .btn:last-child{justify-content:center}.btn:disabled{opacity:.45}
 </style>
 </head>
 <body>
 <div id="world"></div>
 <div id="hud" hidden>
-  <div id="stat" class="g"><b id="h-cash">$250</b><span><i id="h-sun"></i><em id="h-time">17:40</em></span></div>
+  <div id="stat" class="g"><b id="h-cash">$250</b><span><i id="h-sun"></i><em id="h-time">17:40</em></span><u id="h-bar"><i id="h-en"></i></u></div>
   <button id="goal" class="g"></button>
   <div id="right"><canvas id="mini" width="232" height="232" aria-label="Mapa"></canvas>
     <button class="ib g" data-a="menu" aria-label="Meni"></button><button class="ib g" data-a="radio" aria-label="Radio"></button><button class="ib g" data-a="hour" aria-label="Čas dneva"></button><button class="ib g" data-a="drone" aria-label="Pogled iz zraka"></button><button class="ib g" data-a="photo" aria-label="Foto način"></button></div>
@@ -76,6 +78,6 @@ body.gar #mini,body.gar [data-a=drone],body.gar [data-a=hour]{display:none!impor
 <section id="title"><div class="tt"><h1><span>Neon</span> <span>Strip</span></h1><p id="t-line"></p>
   <div id="t-load"><i></i></div><div id="t-go" hidden><div class="who"><button data-w="f"></button><button data-w="m"></button></div><button id="play"></button></div></div>
   <footer><a href="https://raxdev-apps.github.io/" target="_blank" rel="noopener">by RAXDEV</a><span id="t-osm"></span></footer></section>
-<script>window.NS_V='f199307d'</script><script src="game.js?v=f199307d"></script>
+<script>window.NS_V='03858e0d'</script><script src="game.js?v=03858e0d"></script>
 </body>
 </html>
