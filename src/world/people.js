@@ -3,7 +3,7 @@
    so hundreds of walkers are two draw calls. Model in metres, facing +z. */
 import * as THREE from 'three';
 import { G, LIGHT, rng, LOD } from './common.js';
-export const ACT = { idle: 0, walk: 1, run: 2, photo: 8, wave: 10, talk: 15, text: 19 };
+export const ACT = { idle: 0, walk: 1, run: 2, photo: 8, wave: 10, talk: 15, text: 19, hang: 21 };
 const SKIN = [0xeec1a2, 0xdba67f, 0xc48a60, 0xa66f49, 0x74492f, 0x4e3021], HAIR = [0x1c130e, 0x38241a, 0x5f4029, 0xa88350, 0x120f10, 0xa3a09c, 0x7a3a1e];
 const B = { long: 1, skirt: 2, sleeves: 4, cap: 8, hat: 16, shades: 32, pack: 64, purse: 128, beard: 256, belt: 512 };
 const lin = (a) => a.map((h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }).join(',');
@@ -34,6 +34,7 @@ const VERT = `attribute vec4 aW1,aW2; attribute vec4 aA; attribute vec2 aM; attr
     else if(A==10.){ sR=-2.55; eR=-.45; oR=.22+.24*sin(w*1.6); hd=-.10; hy=0.; }
     else if(A==15.){ sR=-.42+.22*sin(w*.7); eR=-1.25-.35*sin(w*.7+.8); oR=-.10; sL=-.12+.10*sin(w*.5+2.); eL=-.7-.2*sin(w*.4); hy=.16*sin(w*.33); hd=.06*sin(w*.9); }
     else if(A==19.){ sR=-.52; eR=-1.55; oR=-.24; hd=.40; hy=-.05; }
+    else if(A==21.){ float g=.10*sin(t*.35+aPose.w*20.); L=vec3(-1.28+g,1.22-g,.25); R=vec3(-1.18-g,1.06+g,.25); sL=sR=-2.72; eL=eR=-.30; oL=oR=-.10; hd=.16; hy=.25*sin(t*.12); }
     float a1=aW1.x,a2=aW1.y,lw=aW1.z; bool Lf=sd>0.; float hl=mix(R.x,L.x,sd*.5+.5);
     if(lw>.001||aW2.y>.001){ vec3 g=Lf?L:R; rx(vec2(an.y,an.z),aW2.y*g.z); rx(vec2(kn.y,kn.z),aW1.w*g.y); rx(vec2(hp.y,hp.z),lw*hl); }
     if(a1>.001||a2>.001){ vec2 S=vec2(sh.y,sh.z); rx(vec2(el.y,el.z),a2*(Lf?eL:eR)); rx(S,a1*(Lf?sL:sR)); rz(vec2(sign(sd)*sh.x,sh.y),sign(sd)*a1*((Lf?oL:oR)+.045)); }
