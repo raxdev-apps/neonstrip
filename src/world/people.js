@@ -95,9 +95,9 @@ export function createPeople(scene, few, DATA, plain) {
     sets: sets.map((s) => s.m),
     begin(cam) { LOD.set(cam); for (const s of sets) s.k = 0; cx = cam.position.x; cy = cam.position.y; cz = cam.position.z; const e = cam.matrixWorld.elements; fx = -e[8]; fz = -e[10]; near = few ? 13 * 13 : (24 * LOD.k) ** 2; mid2 = few ? 28 * 28 : (46 * LOD.k) ** 2; side = 1.5 + (few || G.uNight.value > 0.9 ? 0 : 5); },
     /* one person: place, heading, action, phase, how strongly, look, scale. People well behind the camera are left out */
-    put(x, y, z, ry, act, ph, amt, l, sc = 1) {
+    put(x, y, z, ry, act, ph, amt, l, sc = 1, roll = 0) {
       const dx = x - cx, dz = z - cz, d = dx * dx + (y - cy) ** 2 + dz * dz; if (d > 36 && dx * fx + dz * fz < -2) return false; if (d > 30 && !LOD.see(x, z, side)) return false; let s = d < near && sets[0].k < sets[0].n ? sets[0] : d < mid2 && sets[1].k < sets[1].n ? sets[1] : sets[2]; if (s.k >= s.n) return false; const i = s.k++, o = i * 16, c = Math.cos(ry) * sc, q = Math.sin(ry) * sc, M = s.M, [P, T, W, K] = s.a, j = i * 4;
-      M[o] = c; M[o + 1] = 0; M[o + 2] = -q; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = sc; M[o + 6] = 0; M[o + 7] = 0; M[o + 8] = q; M[o + 9] = 0; M[o + 10] = c; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1;
+      M[o] = c; M[o + 1] = 0; M[o + 2] = -q; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = sc; M[o + 6] = 0; M[o + 7] = 0; M[o + 8] = q; M[o + 9] = 0; M[o + 10] = c; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1; if (roll) { const C = Math.cos(roll), S = Math.sin(roll); M[o] = c * C; M[o + 1] = sc * S; M[o + 2] = -q * C; M[o + 4] = -c * S; M[o + 5] = sc * C; M[o + 6] = q * S; }
       let a = P.array; a[j] = act; a[j + 1] = ph % 6283.18; a[j + 2] = amt; a[j + 3] = l.seed; a = T.array; a[j] = l.top.r; a[j + 1] = l.top.g; a[j + 2] = l.top.b; a[j + 3] = l.skin; a = W.array; a[j] = l.low.r; a[j + 1] = l.low.g; a[j + 2] = l.low.b; a[j + 3] = l.hair; a = K.array; a[j] = l.who; a[j + 1] = l.bits; a[j + 2] = l.style; a[j + 3] = l.pat; return true;
     },
     end() { for (const s of sets) { s.m.count = s.k; s.m.visible = s.k > 0; if (s.k) { s.m.instanceMatrix.needsUpdate = true; for (const a of s.a) a.needsUpdate = true; } } }

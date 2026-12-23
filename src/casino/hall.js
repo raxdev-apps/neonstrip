@@ -25,12 +25,12 @@ export function tables(K, RO, BJ) {
       people.push([x, z - 0.95, 0, vest(x > 12 && x < 15 ? 1 : 6, 0.2 + x * 0.03), ACT.idle]); spots.push({ k: 'blackjack', x, z: z + 2.3, r: 1.9 }); } add(B, m); }
   return { people, vest, chip, CH };
 }
-export function run({ scene, spots, people, gs, path, walkers, solid, HX, HZ, P, T, top, stage = null, tick = null }) {
+export function run({ scene, spots, people, gs, path, walkers, solid, HX, HZ, P, T, top, stage = null, tick = null, extra = null }) {
   const taken = gs.map((g) => [g[0], g[1]]), free = spots.filter((s) => (s.k !== 'slot' && s.k !== 'old') || !taken.some((t) => Math.hypot(t[0] - s.x, t[1] - s.z) < 0.75)), all = [...people, ...gs];
   return {
     scene, spots: free, top, stage, start: [O, O + HZ - 2.6, Math.PI],
     walk: { at(x, z) { x -= O; z -= O; if (Math.abs(x) > HX - 0.3 || Math.abs(z) > HZ - 0.3) return 4; for (const s of solid) if (x > s[0] && x < s[2] && z > s[1] && z < s[3]) return 3; for (const t of all) if (Math.abs(x - t[0]) < 0.3 && Math.abs(z - t[1]) < 0.3) return 3; return 0; }, onDeck: () => false, floor(x, z) { return this.at(x, z) ? null : 0; } },
     near(x, z) { let b = null, bd = 9; for (const s of free) { const d = Math.hypot(s.x + O - x, s.z + O - z); if (d < s.r && d < bd) { b = s; bd = d; } } return b; },
-    update(dt, cam, me, my) { T.value += dt; if (tick) tick(dt, T.value); P.begin(cam); all.forEach((q, i) => P.put(O + q[0], q[5] || 0, O + q[1], q[2], q[4], T.value * 3 + i * 5, 1, q[3])); for (const w of walkers) { let a = path[w.i], b = path[(w.i + 1) % path.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), x = a[0] + (b[0] - a[0]) * w.t, z = a[1] + (b[1] - a[1]) * w.t; const stop = Math.hypot(O + x - me.x, O + z - me.z) < 0.9; if (!stop) { w.t += w.v * dt / L; w.ph += w.v * dt * 4.69 / 0.9; } if (w.t >= 1) { w.t = 0; w.i = (w.i + 1) % path.length; } P.put(O + x, 0, O + z, Math.atan2(b[0] - a[0], b[1] - a[1]), stop ? ACT.idle : ACT.walk, w.ph, 0.9, w.l); } P.put(me.x, me.y, me.z, me.h, me.v > 0.12 ? ACT.walk : ACT.idle, me.ph, Math.min(1.45, me.v / 2.4), my); P.end(); }
+    update(dt, cam, me, my) { T.value += dt; if (tick) tick(dt, T.value); P.begin(cam); all.forEach((q, i) => P.put(O + q[0], q[5] || 0, O + q[1], q[2], q[4], T.value * 3 + i * 5, 1, q[3])); for (const w of walkers) { let a = path[w.i], b = path[(w.i + 1) % path.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), x = a[0] + (b[0] - a[0]) * w.t, z = a[1] + (b[1] - a[1]) * w.t; const stop = Math.hypot(O + x - me.x, O + z - me.z) < 0.9; if (!stop) { w.t += w.v * dt / L; w.ph += w.v * dt * 4.69 / 0.9; } if (w.t >= 1) { w.t = 0; w.i = (w.i + 1) % path.length; } P.put(O + x, 0, O + z, Math.atan2(b[0] - a[0], b[1] - a[1]), stop ? ACT.idle : ACT.walk, w.ph, 0.9, w.l); } if (extra) extra(T.value); if (me.hide) { P.end(); return; } P.put(me.x, me.y, me.z, me.h, me.v > 0.12 ? ACT.walk : ACT.idle, me.ph, Math.min(1.45, me.v / 2.4), my); P.end(); }
   };
 }

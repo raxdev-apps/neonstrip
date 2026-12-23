@@ -16,7 +16,7 @@ if BL: OUT+='/'+BL; os.makedirs(OUT,exist_ok=True)
 LON0,LAT0=-115.1730,36.1133; KX=111320*math.cos(math.radians(LAT0)); KY=110940
 X0,X1,Y0,Y1=-448,446,-530,520      # block edge, north up
 if BL: X0,X1,Y0,Y1=BLOCKS[BL][0],BLOCKS[BL][1],-BLOCKS[BL][3],-BLOCKS[BL][2]
-rng=np.random.default_rng(7 if HOME else 120 if BL=='o1' else 100+sorted(k for k in BLOCKS if k!='o1').index(BL))
+rng=np.random.default_rng(7 if HOME else 120 if BL=='o1' else 121 if BL=='w1' else 100+sorted(k for k in BLOCKS if k not in('o1','w1')).index(BL))
 def load(f):
     r=E.parse(f).getroot(); N={};T={}
     for n in r.iter('node'):
@@ -60,6 +60,7 @@ for i,(n,t) in W.items():
     if h in('footway','pedestrian','steps','corridor','path'): foot[i]=t; continue
     if BL in('z1','z2') and not (t.get('layer') or '0').startswith('-'): t={k:v for k,v in t.items() if k not in('covered','tunnel')}; h='secondary' if h=='tertiary' else h; t['highway']=h; t.setdefault('lanes','2') # downtown the streets run under roofs and bridges
     if t.get('tunnel') or t.get('covered')=='yes' or t.get('indoor')=='yes' or int(num(t.get('layer'),0) if (t.get('layer') or '0').lstrip('-').replace('.','').isdigit() else 0)*(-1 if (t.get('layer') or '').startswith('-') else 1)<0: continue
+    if BL=='w1' and h in('tertiary','unclassified') and 'Davis' in t.get('name','')+t.get('name','').replace('Stadium Way','Davis'): h='secondary'; t={**t,'highway':h} # the ways to the stadium are drawn as real streets
     b=h.replace('_link',''); L=int(num((t.get('lanes') or '0').split(';')[0],0) or 0)
     if b in('primary','secondary','motorway'): w=(L or (3 if b=='primary' else 2))*3.4+.8
     elif b in('unclassified','residential','tertiary'): w=(L or 2)*3.5+.6
@@ -83,6 +84,7 @@ S={ # facade by building
 ST={i:k for k,v in [*S.items(),*STYLES.items()] for i in v}; H.update(HEIGHTS); SKIP|=HIDE|{'1428180251','1305498805'} # the light roof is drawn by fremont.js
 def addb(i,g,t):
     if i in SKIP or g.area<14: return
+    if BL=='w1' and i!='691478555' and g.intersects(Polygon(P('691478555')).buffer(2)): return # the letters on the roof
     lv=num(t.get('building:levels')); h=H.get(i) or num(t.get('height')) or (lv*3.3+1.5 if lv else (10 if g.area>1500 else 6.5 if g.area>200 else 4.5)); ml=num(t.get('building:min_level'),0) or 0
     kind=t.get('building') if t.get('building') in('roof','bridge') else 'roof' if t.get('building:part')=='roof' and not ST.get(i) else ''
     base=ml*3.3; 
@@ -108,7 +110,7 @@ for t,ms in R:
         if HOME or (g.intersects(AREA) and o[0] not in {b['id'] for b in B}): addb(o[0],g.simplify(.12),t)
 if BL: # a building belongs to the block that holds its middle; towers inside a low outline stay as they are
     ALL=B; B=[b for b in B if AREA.contains(b['g'].centroid)]
-solid=unary_union([b['g'] for b in (ALL if BL=='o1' else B) if b['b']<1 and not b['k']]+[Polygon(P(i)).buffer(0) for i in HIDE if BL and i in W and Polygon(P(i)).intersects(AREA)])
+solid=unary_union([b['g'] for b in (ALL if BL in('o1','w1') else B) if b['b']<1 and not b['k']]+[Polygon(P(i)).buffer(0) for i in HIDE if BL and i in W and Polygon(P(i)).intersects(AREA)])
 water=[];pool=[]
 for i,(n,t) in W.items():
     if len(n)>3 and n[0]==n[-1] and (t.get('natural')=='water' or t.get('amenity')=='fountain' or t.get('leisure')=='swimming_pool'):
@@ -119,7 +121,7 @@ LAKE=water[0][1].simplify(.05) if HOME else Polygon()
 BV=unary_union([LineString(P(i)) for i,(n,t) in W.items() if 'Las Vegas Boulevard' in t.get('name','') and t.get('highway') in('primary','secondary','trunk') and len(n)>1])
 offS=lambda q:abs(q.x-10) if HOME else BV.distance(q)+4      # metres from the middle of the Strip
 main=unary_union([LineString(P(i)).buffer(w/2,cap_style='flat',join_style='round') for i,b,h,L,w,t in drive if b in('primary','secondary')]).buffer(1.2).buffer(-1.2)
-side=unary_union([LineString(P(i)).buffer(w/2,cap_style='round') for i,b,h,L,w,t in drive if b in('unclassified','service')]).buffer(1.5).buffer(-1.5)
+side=unary_union([LineString(P(i)).buffer(w/2,cap_style='round') for i,b,h,L,w,t in drive if b in(('unclassified','service','motorway') if BL=='w1' else ('unclassified','service'))]).buffer(1.5).buffer(-1.5)
 road=unary_union([main,side.difference(solid.buffer(.4))]).difference(LAKE.buffer(2)).intersection(AREA).simplify(.06)
 road=unary_union([p for p in polys(road) if p.area>60])
 pools=[(i,g) for i,g in pool if g.difference(solid).area>.8*g.area and g.difference(road).area>.8*g.area]
@@ -132,6 +134,7 @@ land=AREA.difference(unary_union([road,solid.buffer(.3),LAKE.buffer(4),paths.buf
 beds=land.buffer(-3.2).buffer(2.2)                       # leftover ground away from paths, walls and kerbs becomes planting
 strip=box(-60,Y0,60,Y1); beds=unary_union([p.simplify(.2) for p in polys(beds.difference(box(20,40,235,140) if HOME else Polygon())) if p.area>45]+[g.intersection(land.buffer(-.8)) for g in green if g.intersects(AREA)])
 beds=unary_union([p for p in polys(beds) if p.area>20]+polys(med))
+if BL=='w1': beds=beds.difference(Polygon(P('691478555')).buffer(38)) # paved around the stadium
 if BL=='o1': beds=beds.difference(Point(983,881).buffer(114)) # paved all around the orb
 walk=AREA.difference(unary_union([road,LAKE,unary_union([g for _,g in pools])]))
 
@@ -178,13 +181,13 @@ for q in cross:
 # ---------------------------------------------------------------- footbridges, stairs
 HB=6.4; deckw=[]; hn={}
 for i,t in foot.items():
-    if t.get('bridge')=='yes' and t.get('highway')!='steps':
+    if t.get('bridge')=='yes' and t.get('highway')!='steps' and BL!='w1':
         for n in W[i][0]: hn[n]=HB
 decks=[]; dl=[]
 for i,t in foot.items():
     if t.get('bridge')=='yes' and t.get('highway') in('footway','corridor','pedestrian'):
         g=LineString(P(i)); 
-        if g.length>.8: dl.append(g)
+        if g.length>.8 and BL!='w1': dl.append(g)
 deck=unary_union([g.buffer(2.5,cap_style='square',join_style='mitre') for g in dl]).difference(solid.buffer(.05)).intersection(AREA.buffer(-1)); deck=unary_union([p.simplify(.05) for p in polys(deck) if p.area>12])
 stairs=[]
 dn=[Point(N[n]) for n in hn]; 
@@ -221,6 +224,8 @@ def fill(g,v,im=grid,s=G):
 fill(road,60);fill(beds,120)
 for _,g in pools: fill(g,180)
 fill(LAKE,180); fill(LAKE.buffer(.7).difference(LAKE),255); fill(solid,255)
+if BL=='w1': # walls of the bridge over the freeway; the roads below end at them
+    for z in(2185.5,2212.5): fill(box(-776,-z-.4,-611,-z+.4),255)
 cv2.imwrite(OUT+'/walk.png',grid)
 
 # ---------------------------------------------------------------- trees and street furniture
@@ -228,6 +233,7 @@ TR=[] # x z kind(0 fan palm 1 date palm 2 cypress 3 round) size
 solP=lru_cache(None)(lambda r:prep(solid.buffer(r))); roadP=prep(road.buffer(.3)); lakeP=prep(LAKE.buffer(.6)); areaP=prep(AREA); deckP=prep(deck.buffer(1)); SR=unary_union([solid,road])
 free=lambda x,y,r=.8:areaP.contains(Point(x,y)) and not roadP.contains(Point(x,y)) and not solP(r).contains(Point(x,y)) and not lakeP.contains(Point(x,y)) and not deckP.contains(Point(x,y))
 def tree(x,y,k,s=None):
+    if BL=='w1' and abs(x+929)<24 and 2270<-y<2366: return # a free view of the great gate
     if free(x,y) and all((x-a[0])**2+(y+a[1])**2>9 for a in TR): TR.append([round(x,1),round(-y,1),k,round(float(s or rng.uniform(.82,1.18)),2)])
 for n,t in NT.items():
     if t.get('natural')=='tree': tree(*N[n],2 if HOME and N[n][0]<-20 and -220<N[n][1]<110 else 1)
@@ -278,7 +284,7 @@ for p in polys(main.buffer(.55)):
 print('trees',len(TR),'lamps',len(LP),'bollards',len(BO),'marks',len(MK))
 
 # ---------------------------------------------------------------- traffic graph: ways cut where they meet
-dr=[(i,b,h,L,w,t) for i,b,h,L,w,t in drive if b in('primary','secondary')]
+dr=[(i,b,h,L,w,t) for i,b,h,L,w,t in drive if b in('primary','secondary') and not (BL=='w1' and t.get('name') in('Dean Martin Drive','Frank Sinatra Drive'))]
 use={}
 for i,*_ in dr:
     for n in W[i][0]: use[n]=use.get(n,0)+1
@@ -311,7 +317,7 @@ for i,t in foot.items():
     for a,b in zip(W[i][0],W[i][0][1:]):
         pa,pb=N[a],N[b]
         if not(AREA.buffer(-3).contains(Point(pa)) and AREA.buffer(-3).contains(Point(pb))): continue
-        l=LineString([pa,pb]); br=t.get('bridge')=='yes'; st=t.get('highway')=='steps'
+        l=LineString([pa,pb]); br=t.get('bridge')=='yes' and BL!='w1'; st=t.get('highway')=='steps'
         if not br and (l.buffer(.5).intersection(solid).area>.3): continue
         if not br and not st and l.intersection(main).length>2: continue     # across the big roads people take the bridges
         za=HB if a in hn else 0; zb=HB if b in hn else 0
