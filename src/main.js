@@ -1,6 +1,6 @@
 import { shopTex, hedgeTex } from './world/shops.js';
 import * as THREE from 'three';
-import { G, LOD, weld, canvasTex, clamp, mix, ss } from './world/common.js';
+import { G, LOD, tidy, weld, canvasTex, clamp, mix, ss } from './world/common.js';
 import { createSky } from './world/sky.js';
 import { materials, createGround, createWalk, joinWalks } from './world/ground.js';
 import { createBlocks } from './world/blocks.js';
@@ -69,11 +69,13 @@ async function load() {
     const h = new Set(W.hide), fl = /^lit(road|walk|beds|paint|hedge)/; scene.traverse((o) => { if (!o.isMesh || h.has(o) || o === W.lake.mesh) return; const m = o.material, n = m.name || m.customProgramCacheKey?.() || ''; if (fl.test(n) || /^(road|walk|beds|paint|hedge|signal|metal|glass)$/.test(n)) W.hide.push(o); }); }
   { /* near things first: they cover the walls behind them before those are worked out. three.js only looks at where an object starts, and here all start at zero */
     const at = (i) => { const o = i.object, g = o.geometry; if (o._f !== fc) { o._f = fc; const s = o.isInstancedMesh ? o.boundingSphere : g.boundingSphere; o._d = s && s.radius < 1e4 ? Math.hypot(s.center.x - cam.position.x, s.center.z - cam.position.z) - s.radius : 0; } return o._d; };
-    R.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || at(a) - at(b) || a.material.id - b.material.id || a.id - b.id); }
+    /* near to far in five rings; inside a ring the same materials follow each other */ const ring = (d) => (d < 12 ? 0 : d < 45 ? 1 : d < 130 ? 2 : d < 380 ? 3 : 4);
+    R.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || ring(at(a)) - ring(at(b)) || a.material.id - b.material.id || a.id - b.id); }
   W.skid = createSkid(scene, low);
   W.blocks = createBlocks(scene, W, STRIP, BASE, low, window.NS_V || '0'); W.blocks.addSmall(W.ground.small);
   W.cars.parked.push({ t: 'taxi', x: -17.9, z: 131, h: 0, c: 0xf2b81c, y: 0 }, { t: 'sport', x: -17.9, z: 119, h: 0, c: 0xc81e1e, y: 0 }, { t: 'limo', x: 33.4, z: 210, h: Math.PI, c: 0x0c0d10, y: 0.15 }, { t: 'sport', x: 35.5, z: -43.5, h: Math.PI, c: 0x1d6fd1, y: 0.15 }, { t: 'suv', x: -21.4, z: 233, h: 0, c: 0xeeeeec, y: 0.15 }, { t: 'sport', x: 33.8, z: 300, h: 0, c: 0xf0a21a, y: 0.15 }, { t: 'sedan', x: -21, z: -262, h: Math.PI, c: 0x16181c, y: 0.15 });
   if (state.met.inn && !TEST) { state.hour = state.met.wake ?? 8; Object.assign(me, { x: INN[0], z: INN[1] + 0.4, y: 0.15, h: 0 }); }
+  scene.traverse(tidy); { const add = scene.add; scene.add = function (...l) { for (const o of l) o.traverse(tidy); return add.apply(this, l); }; }
   W.sky.set(state.hour, true); place(); if (hq) scale = res.k; size(); await W.blocks.ready(me.x, me.z); W.flora.update(me); await warm(); for (let i = 0; i < 6; i++) speed.run(); bar(20); $('#t-load').hidden = true; $('#t-go').hidden = false; $('#title').classList.remove('solid'); requestAnimationFrame(loop); window.NS = { dealJob, den: () => ({ den, inM, passing }), denIn, denOut, bigMap, shortcut, way: () => way, LOG, res, adapt, scale: () => scale, sleep, energy, fame, fameSheet, live, gar: () => ({ garage, inG, passing }), garageIn, garageOut, steer: (v) => { stick.x = v; }, LOD, setScale: (k) => { scale = k; size(); }, post: () => post, diag, guest, enter, leave, room: () => room, inside: () => inside, bank, play, DOOR, go, SHOTS, JUMPS, aimed: (x, z) => W.blocks.ready(x, z), state, W, view, cam, R, scene, G, aud, startShow, frame, VIEWS, act, hud, key: (k, v) => { keys[k] = v; }, sim: (dt) => { G.uT.value += dt; if (inM) { walkStep(dt); camera(dt); return; } if (!inG) W.blocks.update(me.x, me.z); me.car ? carStep(dt) : walkStep(dt); W.taxi.update(dt); valetStep(dt); if (inG) { W.cars.still(garageCars(), cam.position); camera(dt); return; } W.lakeD = lakeDist(me.x, me.z); if (state.show >= 0) state.show += dt; { const near = W.lakeD < 430 || hook || view.mode === 'drone' || warmAll; W.jh = near ? W.lake.update(dt, state.show, aud.BT, 1) : 0; W.lake.jets.visible = near; if (!near) W.lake.mist.visible = false; } LOD.set(cam); sigT += dt; W.cars.update(dt, W.ground.signal(sigT), [me], cam.position); W.crowd.update(dt, cam, { x: me.x, z: me.z, y: me.y, car: me.car }, state.show >= 0, G.uNight.value); W.crowd.end(); camera(dt); }, hook: (f) => { hook = f; }, THREE, goto: (x, z, y, h) => { Object.assign(me, { x, z, y: y ?? 0.15, h: h ?? me.h }); view.yaw = me.h; } };
 }
 /* every shader and texture is prepared behind the loading bar, also those of the lake mirror, so nothing stalls in play */

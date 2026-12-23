@@ -44,7 +44,7 @@ export function createGround(scene, D, M, T, low, blk) {
         if (hs < 0.72) { strip([[-0.44, 0.3, 0], [-0.47, h - 0.12, 0.17], [-0.33, h, 0.2], [0.33, h, 0.33], [0.47, h - 0.12, 0.36], [0.44, 0.3, 0.49]], [t, t * 1.05, t * 0.9]); for (const [e, q] of [[0, -1], [1, 1]]) face(P(e, -0.45, 0.3), P(e, 0.45, 0.3), P(e, 0.38, h - 0.03), P(e, -0.38, h - 0.03), [dx * q, 0.2, dz * q], [[0, 0.95], [0.45, 0.95], [0.45, 0.6], [0, 0.6]], [t, t, t * 0.9]); }
         if (hs < 0.36) strip([[0.42, 0.32, 0.52], [0.46, 0.55, 0.64], [0.66, 0.58, 0.84], [0.8, 0.34, 0.98]], [1.15, 1.1, 1.1]); else if (hs > 0.72) strip([[-0.6, 0.33, 0.52], [-0.45, 0.56, 0.62], [0.1, 0.64, 0.8], [0.6, 0.54, 0.9], [0.76, 0.33, 0.98]], [1.15, 1.1, 1.1]); }
       acc += L; } }); }
-  if (hb.p.length) for (const g of tiles(hb.build(), TS)) add(g, M.hedge, 1, 0);
+  if (hb.p.length) for (const g of tiles(hb.build(), 420)) add(g, M.hedge, 1, 0);
   /* paint */
   const mk = new Bag(), Q = D.mark; for (let i = 0; i < Q.length; i += 6) { const [x, z, dx, dz, w, c] = Q.slice(i, i + 6), L = Math.hypot(dx, dz) || 1, px = -dz / L * w, pz = dx / L * w, y = 0.012, col = c ? [0.86, 0.6, 0.12] : [0.82, 0.81, 0.78]; mk.quad([x - dx - px, y, z - dz - pz], [x - dx + px, y, z - dz + pz], [x + dx + px, y, z + dz + pz], [x + dx - px, y, z + dz - pz], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], col); }
   const pm = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), { key: 'paint', name: 'paint', ground: 1, glow: 1.3, fh: NOISE, color: 'float w1=texture2D(uDet,vWp.xz*.33).b,w2=vn(vWp.xz*.35); if(w1<.20+.16*w2) discard; diffuseColor.rgb*=.70+.22*w2+.25*w1;' }); add(mk.build(), pm).renderOrder = 61;

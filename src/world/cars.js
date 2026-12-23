@@ -88,10 +88,10 @@ export function createCars(scene, D, low, ground) {
         const S2 = seg[c.s]; at(S2, Math.min(c.d, S2.len), o); const w = (c.ln - (S2.L - 1) / 2) * 3.4; const tx = o.x - o.uz * w, tz = o.z + o.ux * w; const k = 1 - Math.exp(-dt * Math.max(0.6, c.v * 0.42)); const px = c.x, pz = c.z; c.x = mix(c.x + Math.sin(c.h) * c.v * dt * 0.0, tx, 0) ; const qx = tx - px, qz = tz - pz, el = Math.hypot(qx, qz); if (el > 14) { c.x = tx; c.z = tz; c.h = Math.atan2(o.ux, o.uz); } else { const al = qx * o.ux + qz * o.uz, lt = -qx * o.uz + qz * o.ux; const st = lt * k; c.x = px + o.ux * al - o.uz * st; c.z = pz + o.uz * al + o.ux * st; const want = Math.atan2(o.ux * Math.max(c.v, 0.1) * dt - o.uz * st, o.uz * Math.max(c.v, 0.1) * dt + o.ux * st); let dh = want - c.h; while (dh > Math.PI) dh -= 6.2832; while (dh < -Math.PI) dh += 6.2832; if (c.v > 0.4) c.h += dh * Math.min(1, dt * 7); }
         draw(c.t, c.x, 0, c.z, c.h, c.c); }
       for (const p of this.guests) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0); for (const p of parked) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0);
-      for (const k in set) { set[k].instanceMatrix.needsUpdate = true; set[k].instanceColor.needsUpdate = true; } beam.instanceMatrix.needsUpdate = true; beam.visible = G.uNight.value > 0.05;
+      for (const k in set) { const q = set[k]; q.visible = q.count > 0; if (!q.count) continue; for (const b of [q.instanceMatrix, q.instanceColor]) { b.clearUpdateRanges(); b.addUpdateRange(0, q.count * b.itemSize); b.needsUpdate = true; } } beam.instanceMatrix.needsUpdate = true; beam.visible = G.uNight.value > 0.05;
     },
     /* cars that stand somewhere else, such as in the garage: only these are drawn */
-    still(list, eye) { ex = eye.x; ez = eye.z; for (const k in set) set[k].count = 0; beam.count = 0; for (const p of list) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0); for (const k in set) { set[k].instanceMatrix.needsUpdate = true; set[k].instanceColor.needsUpdate = true; } beam.visible = false; },
+    still(list, eye) { ex = eye.x; ez = eye.z; for (const k in set) set[k].count = 0; beam.count = 0; for (const p of list) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0); for (const k in set) { const q = set[k]; q.visible = q.count > 0; if (!q.count) continue; for (const b of [q.instanceMatrix, q.instanceColor]) { b.clearUpdateRanges(); b.addUpdateRange(0, q.count * b.itemSize); b.needsUpdate = true; } } beam.visible = false; },
     seg, at
   };
 }
