@@ -1,0 +1,11 @@
+"""The big map: python3 tools/citymap.py. Puts far.jpg, the small maps of all blocks and the streets together into map/city.webp (x -900..1700, z -3500..3750, 0.5 px a metre)."""
+import http.server,threading,functools,os,base64,cv2,numpy as np
+from playwright.sync_api import sync_playwright
+http.server.SimpleHTTPRequestHandler.log_message=lambda *a:None
+root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root));threading.Thread(target=s.serve_forever,daemon=True).start()
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);g=b.new_page(viewport={'width':300,'height':300});g.add_init_script("localStorage.setItem('neonstrip.q','\"low\"')");g.goto(f'http://127.0.0.1:{s.server_port}/index.html#test');g.wait_for_function('window.NS',timeout=300000)
+    r=g.evaluate("""async()=>{const X0=-900,Z0=-3500,X1=1700,Z1=3750,S=.5,c=document.createElement('canvas');c.width=(X1-X0)*S;c.height=(Z1-Z0)*S;const g=c.getContext('2d');g.scale(S,S);g.translate(-X0,-Z0);g.imageSmoothingQuality='high';const im=new Image();im.src='map/far.jpg';await im.decode();g.drawImage(im,-4000,-4000,8000,8000);g.fillStyle='#6f6390';g.globalCompositeOperation='multiply';g.fillRect(X0,Z0,9999,9999);g.fillStyle='#55466a';g.fillRect(X0,Z0,9999,9999);g.globalCompositeOperation='source-over';
+      const W=NS.W,seen=new Set();for(const [x,z] of [[0,960],[0,1700],[0,2100],[0,3000],[110,-900],[560,-1700],[1130,-2800]]){await NS.aimed(x,z);for(const b of W.blocks.loaded())if(b.mini&&!seen.has(b.id)){seen.add(b.id);g.drawImage(b.mini,b.x0,b.z0,b.x1-b.x0,b.z1-b.z0)}}
+      const D=W.D.b;g.drawImage(W.mini,D[0],D[1],D[2]-D[0],D[3]-D[1]);return [[...seen],c.toDataURL('image/png')]}""")
+    print(r[0]);im=cv2.imdecode(np.frombuffer(base64.b64decode(r[1].split(',')[1]),np.uint8),1);cv2.imwrite(root+'/map/city.webp',im,[cv2.IMWRITE_WEBP_QUALITY,80]);print(im.shape,os.path.getsize(root+'/map/city.webp'));cv2.imwrite('/tmp/m.jpg',cv2.resize(im,None,fx=.45,fy=.45,interpolation=cv2.INTER_AREA));b.close()

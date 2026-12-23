@@ -59,6 +59,9 @@ body.gar #mini,body.gar [data-a=drone],body.gar [data-a=hour]{display:none!impor
 #h-bar{display:block;height:5px;margin-top:3px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none;min-width:74px}#h-en{display:block;height:100%;width:100%;border-radius:3px;background:#4fe08a;transition:width .4s}
 body.den #b-run{display:none!important}.fit .btn{display:flex;justify-content:space-between;align-items:center;gap:12px}.fit .btn small{opacity:.8;font-weight:600}.fit .btn:last-child{justify-content:center}.btn:disabled{opacity:.45}
 #stat{pointer-events:auto;cursor:pointer}#stat #h-fame{color:var(--am);font-size:12px;letter-spacing:1.5px;line-height:1.3}.fm{display:flex;justify-content:space-between;align-items:baseline;font-size:19px}.fm span{color:var(--am);letter-spacing:2px}.fb{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin:8px 0}.fb i{display:block;height:100%;background:var(--am);border-radius:4px}.fl{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}.fl li{border-radius:13px;padding:9px 13px;background:rgba(255,255,255,.06);opacity:.62;font-size:13.5px;line-height:1.35}.fl li.y{opacity:1;background:rgba(255,176,46,.15)}.fl b{display:block;color:var(--am)}.chip.c2500{background:#b98312;font-size:13px}
+.card.mapc{width:min(100vw,760px);max-width:none;height:100dvh;max-height:none;border-radius:0;padding:calc(10px + var(--st)) 0 calc(8px + var(--sb));margin:-16px;display:flex;flex-direction:column;overflow:hidden;touch-action:none}.mapc header{display:flex;justify-content:space-between;align-items:center;padding:0 14px 8px 18px}.mapc h2{margin:0;font-size:26px}.mc{position:relative;flex:1;min-height:120px}.mc canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}.mz{position:absolute;right:12px;top:12px;display:grid;gap:8px}.mz .ib{font-size:22px;font-weight:600}.mp{padding:10px 14px 0;max-height:46dvh;display:flex;flex-direction:column;min-height:0}.mp .mt{margin:0 0 8px;flex:none}.ml{overflow:auto;display:grid;gap:7px;touch-action:pan-y;padding-bottom:6px;align-content:start}.ml p{margin:2px 2px 4px;font-size:13.5px}.ml h3{margin:8px 2px 0}.ml .seg{margin:0}.mr{display:block;text-align:left;border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.08);line-height:1.3}.mr b{display:block;font-size:15.5px}.mr small{color:var(--mu);font-size:12.5px}.mr.p{background:rgba(255,176,46,.2)}.mk{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 4px 8px;font-size:17px}.mk small{color:var(--mu)}
+@media (max-height:480px){.card.mapc{width:100vw;display:grid;grid-template:auto 1fr/1fr 300px}.mapc header{grid-column:1/3}.mp{max-height:none}}
+.card.mapc{background:rgba(32,22,44,.99)}.mp .two2{background:none;padding:0;margin:0 0 9px}
 </style>
 </head>
 <body>
@@ -67,7 +70,7 @@ body.den #b-run{display:none!important}.fit .btn{display:flex;justify-content:sp
   <div id="stat" class="g"><b id="h-cash">$250</b><span><i id="h-sun"></i><em id="h-time">17:40</em></span><em id="h-fame">★☆☆☆☆</em><u id="h-bar"><i id="h-en"></i></u></div>
   <button id="goal" class="g"></button>
   <div id="right"><canvas id="mini" width="232" height="232" aria-label="Mapa"></canvas>
-    <button class="ib g" data-a="menu" aria-label="Meni"></button><button class="ib g" data-a="radio" aria-label="Radio"></button><button class="ib g" data-a="hour" aria-label="Čas dneva"></button><button class="ib g" data-a="drone" aria-label="Pogled iz zraka"></button><button class="ib g" data-a="photo" aria-label="Foto način"></button></div>
+    <button class="ib g" data-a="menu" aria-label="Meni"></button><button class="ib g" data-a="map" aria-label="Zemljevid"></button><button class="ib g" data-a="radio" aria-label="Radio"></button><button class="ib g" data-a="hour" aria-label="Čas dneva"></button><button class="ib g" data-a="drone" aria-label="Pogled iz zraka"></button><button class="ib g" data-a="photo" aria-label="Foto način"></button></div>
   <div id="stick"><i></i></div>
   <div id="speedo" hidden><b>0</b><span>mph</span></div>
   <div id="btns"><button id="b-act" class="g" hidden></button><button id="b-run" class="rb g" data-h="run"></button><button id="b-brk" class="rb g" data-h="brk" aria-label="Zavora" hidden></button><button id="b-gas" class="rb g" data-h="gas" aria-label="Plin" hidden></button></div>
@@ -79,6 +82,6 @@ body.den #b-run{display:none!important}.fit .btn{display:flex;justify-content:sp
 <section id="title"><div class="tt"><h1><span>Neon</span> <span>Strip</span></h1><p id="t-line"></p>
   <div id="t-load"><i></i></div><div id="t-go" hidden><div class="who"><button data-w="f"></button><button data-w="m"></button></div><button id="play"></button></div></div>
   <footer><a href="https://raxdev-apps.github.io/" target="_blank" rel="noopener">by RAXDEV</a><span id="t-osm"></span></footer></section>
-<script>window.NS_V='96ff7edb'</script><script src="game.js?v=96ff7edb"></script>
+<script>window.NS_V='79197230'</script><script src="game.js?v=79197230"></script>
 </body>
 </html>
