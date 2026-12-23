@@ -24,6 +24,7 @@ export function createAudio(base = '') {
     vol() { if (ac) sfx.gain.setTargetAtTime(S.sfx, ac.currentTime, 0.1); },
     tune(id) { live = false; own = !!shw && !!id; /* a station picked during the fountains wins over their music */ if (id === st && rad) { if (rad.paused) go(rad); return; } st = id; if (ac) next(); }, away() { live = true; rad?.pause(); },
     show(v) { own = false; if (!ac) return; if (v) { drop(shw); shw = file('fountains'); go(shw); } else if (shw) { const a = shw; shw = null; const f = setInterval(() => { if (glide(a, 0) < 0.01) { clearInterval(f); drop(a); } }, 16); } },
+    stageAt(n) { return stg && stn === n && !stg.paused && stg.readyState > 2 && stg.currentTime > 0.05 ? stg.currentTime : null; },
     pos() { return shw && !shw.paused && shw.readyState > 2 ? shw.currentTime : null; },
     step(v = 1) { if (ac) { puff(260 + Math.random() * 90, 0.7, 0.16 * v, 0.09); puff(1500 + Math.random() * 500, 0.6, 0.012 * v, 0.05, 0.012, 'bandpass'); } },
     /* casino sounds */

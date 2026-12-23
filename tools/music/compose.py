@@ -200,6 +200,42 @@ def fountains():
         if q==3: [s.n(2,q*32+x,m-12,d*.95,92) for x,m,d in M]
         for k in range(8): s.d(q*32+30+k*.25,38,40+k*9)
     s.end=128;s.write('fountains',.1,bit='128k')
+# ---------------------------------------------------------------- the show in the orb: 38 bars of 2.75 s, scenes cut on bars 4, 12, 20, 28 and 34
+def orbita():
+    s=Song(240/2.75,11)
+    for c,p,v,pan in((0,89,92,64),(1,48,92,50),(2,60,88,76),(3,43,100,64),(4,46,86,40),(5,11,78,86),(6,91,74,64),(7,52,72,64),(8,47,104,64),(10,38,92,64),(11,81,62,72),(12,56,84,80)): s.inst(c,p,v,pan,88,30)
+    s.inst(9,48,104,64,64); pv=None; B=lambda a,c,m=0:[(a+i,x) for i,x in enumerate(c)]
+    H=['D:m','D:m','Bb:maj7','A:sus']+['D:maj','A:maj','B:m7','G:maj7','D:maj','A:maj','G:maj7','A:sus']+['Bb:maj7','F:maj','G:m9','D:m7','Bb:maj7','F:maj','C:sus','C:maj']+['F:maj','C:maj','D:m7','Bb:maj7','F:maj','C:maj','Bb:maj7','A:sus']+['D:m','D:m','F:maj','C:maj','Bb:maj','A:7']+['D:maj','G:maj7','A:7','D:maj']
+    for i,x in enumerate(H):
+        c=ch(x);t=i*4;pv=voice(c,pv,55,76);r=near(c[0]+24,31,43);sc=0 if i<4 else 1 if i<12 else 2 if i<20 else 3 if i<28 else 4 if i<34 else 5
+        [s.n(0,t,m,3.98,[52,58,62,56,60,70][sc]) for m in pv]; s.n(3,t,r,3.95,[58,66,60,72,80,100][sc])
+        ar=[pv[0],pv[1],pv[2],pv[-1],pv[2]+12 if pv[2]<70 else pv[2],pv[-1],pv[2],pv[1]]
+        if sc==0 and i>1: [s.n(6,t+k*2,pv[k]+12,1.9,54) for k in(0,1)]
+        if sc==1:
+            [s.n(4,t+k*.5,ar[k],.9,52+(i-4)*3,.006) for k in range(8)]; [s.n(1,t,m,3.95,44+(i-4)*6) for m in pv]
+            if i>7: [s.n(2,t,m-(12 if m>66 else 0),3.95,48+(i-8)*10) for m in pv[:3]]; [s.n(7,t,m+12,3.9,54) for m in pv[-2:]]
+            if i==11: [s.d(t+k*.25,38,20+k*5) for k in range(16)]; [s.n(8,t+k*.5,near(c[0]+36,40,51),.5,50+k*7) for k in range(8)]
+        if sc==2:
+            [s.n(5,t+k*.75+.25*(k%2),ar[(k*3)%8]+12,1.2,46,.02) for k in range(5)]; [s.n(6,t,m+12,3.98,44) for m in pv[-2:]]; [s.n(7,t,m,3.98,46) for m in pv[:2]]
+            if i%2: s.n(4,t+2,ar[3]+12,2,50)
+        if sc==3:
+            [s.n(4,t+k*.5,ar[k],.9,56,.006) for k in range(8)]; [s.n(1,t,m,3.95,60+(i-20)*4) for m in pv]; [s.d(t+x,47 if x%2 else 45,58+(i-20)*3) for x in(0,1.5,2,3,3.5)]; s.d(t,36,74)
+            if i>23: [s.n(2,t,m-(12 if m>66 else 0),3.9,70) for m in pv[:3]]
+        if sc==4:
+            for k in range(16): s.n(10,t+k*.25,r+(12 if k%4==2 else 0),.2,84+(i-28)*4,.002); s.n(11,t+k*.25,ar[k%8]+12,.2,52+(i-28)*5,.002)
+            for k in range(4): s.d(t+k,36,104); s.d(t+k+.5,42,60)
+            for k in(1,3): s.d(t+k,38,92)
+            [s.n(1,t,m,3.95,60+(i-28)*7) for m in pv]
+            if i==33: [s.d(t+k*.25,38,46+k*4) for k in range(16)]
+        if sc==5:
+            for q in(1,2,7): [s.n(q,t,m+(12 if q==7 else 0),3.95,100) for m in pv]
+            [s.n(4,t+k*.5,ar[k]+12,.9,72,.006) for k in range(8)]; s.d(t,49,112); s.d(t,36,112); s.d(t+2,57,84); s.n(8,t,near(c[0]+36,40,51),2,112); s.n(8,t+3,near(c[0]+36,40,51),.5,96); s.n(8,t+3.5,near(c[0]+36,40,51),.5,104)
+    mel=[(0,78,3),(3,76,1),(4,73,3),(7,74,1),(8,78,2),(10,81,2),(12,79,4),(16,81,3),(19,83,1),(20,81,2),(22,76,2),(24,78,2),(26,79,2),(28,76,4)]
+    for x,m,d in mel: s.n(1,16+x,m,d*.98,84); s.n(6,16+x,m,d*.98,56)
+    for x,m,d in[(0,77,3),(3,74,1),(4,72,4),(8,74,2),(10,77,1),(11,79,1),(12,77,4),(16,82,3),(19,81,1),(20,77,4),(24,79,2),(26,77,2),(28,76,4)]: s.n(6,48+x,m,d*.98,78); s.n(7,48+x,m,d*.98,52)
+    for x,m,d in[(0,72,1.5),(1.5,77,2.5),(4,76,1.5),(5.5,79,2.5),(8,81,3),(11,79,1),(12,77,4),(16,81,1.5),(17.5,84,2.5),(20,79,3),(23,81,1),(24,82,2),(26,81,2),(28,76,4)]: s.n(2,80+x,m-0,d*.98,94); s.n(1,80+x,m,d*.98,74)
+    for x,m,d in[(0,78,2),(2,81,2),(4,83,2),(6,79,2),(8,85,2),(10,81,1),(11,83,1),(12,86,4)]: s.n(12,136+x,m,d*.98,108); s.n(1,136+x,m,d*.98,100); s.n(7,136+x,m,d*.98,84)
+    [s.n(q,152,m,5,92) for q in(0,1,2,7) for m in(50,57,62,66,69,74)]; s.n(3,152,26+12,5,104); s.d(152,49,112); s.d(152,36,112); s.write('orbita',4,.5,-16)
 import inspect
-J={'lounge1':lambda:lounge('lounge1',11,84,A1,B1,66,69,M1,M2),'lounge2':lambda:lounge('lounge2',12,76,A2,B2,11,72,M2,M1),'drive1':lambda:drive('drive1',21,100,P1,P1b,76,L1,L2),'drive2':lambda:drive('drive2',22,92,P3,P3b,72,L2,L1),'funk1':lambda:funk('funk1',31,108,F1,F1b,71,K1,K2,66),'funk2':lambda:funk('funk2',32,114,F2,F2b,74,K2,K1,73),'band1':lambda:band('band1',41,148,S1,S1b,69),'band2':lambda:band('band2',42,164,S2,S2b,67),'fountains':fountains}
+J={'lounge1':lambda:lounge('lounge1',11,84,A1,B1,66,69,M1,M2),'lounge2':lambda:lounge('lounge2',12,76,A2,B2,11,72,M2,M1),'drive1':lambda:drive('drive1',21,100,P1,P1b,76,L1,L2),'drive2':lambda:drive('drive2',22,92,P3,P3b,72,L2,L1),'funk1':lambda:funk('funk1',31,108,F1,F1b,71,K1,K2,66),'funk2':lambda:funk('funk2',32,114,F2,F2b,74,K2,K1,73),'band1':lambda:band('band1',41,148,S1,S1b,69),'band2':lambda:band('band2',42,164,S2,S2b,67),'fountains':fountains,'orbita':orbita}
 for k in (sys.argv[2:] or J): J[k]()
