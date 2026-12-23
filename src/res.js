@@ -1,0 +1,13 @@
+/* How many points are drawn, 70 to 100 %, in small steps many times a minute, so a heavy corner costs a little sharpness and not a missed frame.
+   Fed with the true time between frames; no other parts of the game in here, so tools/res.mjs can try it on a made-up phone. */
+export function createRes(start = 0.9, min = 0.7) {
+  let k = Math.max(min, Math.min(1, start)), top = 1, n = 0, late = 0, sum = 0, good = 0, hold = 0, from = null, floor = 0, lift = 0;
+  return { get k() { return k; }, get atMin() { return k <= min + 0.005 && hold <= 0; }, reset() { n = late = sum = good = 0; },
+    /* returns true when the size changed */
+    feed(raw) {
+      n++; sum += raw; if (raw > 0.0225) late++; if (sum < 0.5) return false; const l = late, q = late / n, was = k; n = late = 0; const dt = sum; sum = 0; lift += dt; if (hold > 0) { hold -= dt; return false; }
+      if (l >= 2) { good = 0; if (!from) from = { q, k }; if (k > min) { top = Math.max(min, Math.min(top, k - 0.02)); k = Math.max(min, k - (l >= 6 ? 0.1 : 0.05)); lift = 0; floor = 0; }
+        else if (++floor >= 6 && q < 0.5 && q > from.q * 0.7) { /* fewer points did not help, so the points are not what is slow: give the picture back */ k = Math.max(k, Math.min(0.9, from.k)); top = 1; hold = 45; from = null; floor = 0; } }
+      else if (!l) { good += dt; if (good > 3 && k < top) { k = Math.min(top, k + 0.02); good = 1.5; } if (good > 6) from = null; if (lift > 20 && top < 1) { top = Math.min(1, top + 0.03); lift = 0; } } else good = Math.min(good, 1);
+      return k !== was; } };
+}
