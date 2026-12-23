@@ -13,6 +13,8 @@ for f in sorted(glob.glob(sys.argv[1]+'/*.osm')):
         if t: NT[n.get('id')]=t
     for w in r.iter('way'):
         t={k.get('k'):k.get('v') for k in w.iter('tag')}; h=t.get('highway','').replace('_link','')
+        p0=N.get(next(iter([x.get('ref') for x in w.iter('nd')]),''),(0,0))
+        if p0[1]>5000 and h=='tertiary': h='secondary'; t['highway']='secondary'
         if h in('primary','secondary') and t.get('tunnel')!='yes' and not (t.get('layer') or '0').startswith('-'): W[w.get('id')]=([x.get('ref') for x in w.iter('nd')],t)
 runs=[]
 for n,t in W.values():

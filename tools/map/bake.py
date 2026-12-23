@@ -58,8 +58,9 @@ for i,(n,t) in W.items():
     h=t.get('highway'); 
     if not h or len(n)<2: continue
     if h in('footway','pedestrian','steps','corridor','path'): foot[i]=t; continue
+    if BL=='z1' and not (t.get('layer') or '0').startswith('-'): t={k:v for k,v in t.items() if k not in('covered','tunnel')}; h='secondary' if h=='tertiary' else h; t['highway']=h; t.setdefault('lanes','2') # downtown the streets run under roofs and bridges
     if t.get('tunnel') or t.get('covered')=='yes' or t.get('indoor')=='yes' or int(num(t.get('layer'),0) if (t.get('layer') or '0').lstrip('-').replace('.','').isdigit() else 0)*(-1 if (t.get('layer') or '').startswith('-') else 1)<0: continue
-    b=h.replace('_link',''); L=int(num(t.get('lanes'),0) or 0)
+    b=h.replace('_link',''); L=int(num((t.get('lanes') or '0').split(';')[0],0) or 0)
     if b in('primary','secondary','motorway'): w=(L or (3 if b=='primary' else 2))*3.4+.8
     elif b in('unclassified','residential','tertiary'): w=(L or 2)*3.5+.6
     elif b=='service': w={'parking_aisle':5.5,'driveway':6}.get(t.get('service'),6)
@@ -79,7 +80,7 @@ S={ # facade by building
  'glass':['134930088','134930090','134932949','52175577','134932948','133879041','1582512320'],'metal':['52134608','52175576','1481167211'],
  'velvet':['61239326'],'loop':['115773426','115771295','115768620','115768623','115769438'],
  'park':['115771879','115768211','1460759003','543423255'] }
-ST={i:k for k,v in [*S.items(),*STYLES.items()] for i in v}; H.update(HEIGHTS); SKIP|=HIDE
+ST={i:k for k,v in [*S.items(),*STYLES.items()] for i in v}; H.update(HEIGHTS); SKIP|=HIDE|{'1428180251','1305498805'} # the light roof is drawn by fremont.js
 def addb(i,g,t):
     if i in SKIP or g.area<14: return
     lv=num(t.get('building:levels')); h=H.get(i) or num(t.get('height')) or (lv*3.3+1.5 if lv else (10 if g.area>1500 else 6.5 if g.area>200 else 4.5)); ml=num(t.get('building:min_level'),0) or 0
@@ -125,6 +126,7 @@ pools=[(i,g) for i,g in pool if g.difference(solid).area>.8*g.area and g.differe
 med=main.buffer(4.2).buffer(-4.2).difference(main).difference(solid); med=unary_union([p.buffer(-.35) for p in polys(med) if p.area>25]).intersection(AREA)
 med=unary_union([p for p in polys(med) if p.area>10])
 paths=unary_union([LineString(P(i)).buffer(3.2) for i,t in foot.items() if len(W[i][0])>1])
+if BL=='z1': paths=unary_union([paths]+[Polygon(P(i)).buffer(0).buffer(4) for i,t in foot.items() if len(W[i][0])>3 and W[i][0][0]==W[i][0][-1]]) # squares and the covered street
 green=[Polygon(P(i)).buffer(0) for i,(n,t) in W.items() if len(n)>3 and n[0]==n[-1] and (t.get('leisure') in('garden','park') or t.get('landuse')=='grass')]
 land=AREA.difference(unary_union([road,solid.buffer(.3),LAKE.buffer(4),paths.buffer(.6),unary_union([g for _,g in pools]).buffer(3)]))
 beds=land.buffer(-3.2).buffer(2.2)                       # leftover ground away from paths, walls and kerbs becomes planting

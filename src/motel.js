@@ -128,3 +128,10 @@ export function createEnergy(state) {
 /* outfits of the wardrobe; the first is what the player came in */
 export const FITS = [0, 45, 90, 240, 520], DRESS = { f: [{ top: 0xf1eee6, low: 0x2b3b55, long: 1 }, { top: 0x2d9aa0, low: 0xd9d2c2, pat: 5, shades: 1 }, { top: 0x17181b, low: 0x17181b, long: 1, cap: 1 }, { top: 0xb01530, low: 0x101014, skirt: 1 }, { top: 0xe8c25a, low: 0xf4f3ef, long: 1, shades: 1, hat: 1 }], m: [{ top: 0x1d2026, low: 0x3d5476, long: 1 }, { top: 0xd8693a, low: 0xb7a686, pat: 5, shades: 1 }, { top: 0x7d8288, low: 0x1b1d22, long: 1, cap: 1 }, { top: 0x14161c, low: 0x14161c, long: 1, sleeves: 1, shades: 1 }, { top: 0xf4f3ef, low: 0xf4f3ef, long: 1, sleeves: 1, shades: 1, hat: 1 }] };
 export const dress = (k, i) => look({ who: k === 'f' ? 4 : 0, skin: 0, hair: 1, style: k === 'f' ? 13 : 10, seed: 0.62, ...DRESS[k][i] });
+
+/* a bus stop: a pole with a sign and a bench */
+export function busStop(scene, M, x, z, h) {
+  const b = new Bag(), f = new Bag(), t = canvasTex(256, 256, (g) => { g.fillStyle = '#1257a8'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(12, 12, 232, 232); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(68, 40, 120, 96, 16); g.fill(); g.fillRect(80, 132, 24, 18); g.fillRect(152, 132, 24, 18); g.fillStyle = '#1257a8'; g.fillRect(80, 56, 96, 40); g.fillStyle = '#ffd21e'; g.font = '700 50px Figtree'; g.textAlign = 'center'; g.fillText('BUS', 128, 210); });
+  b.box(0, 0, 0, 0.09, 3, 0.09, 0, [0.6, 0.6, 0.63]); b.box(0, 2.2, 0, 0.8, 0.8, 0.05, 0, [0.07, 0.3, 0.6]); for (const s of [-1, 1]) f.quad([-0.4 * s, 2.2, 0.03 * s], [0.4 * s, 2.2, 0.03 * s], [0.4 * s, 3, 0.03 * s], [-0.4 * s, 3, 0.03 * s], [0, 0, s], [[0, 0], [1, 0], [1, 1], [0, 1]]); b.box(1.5, 0.42, 0, 1.6, 0.07, 0.42, 0, [0.35, 0.18, 0.1]); for (const s of [-0.65, 0.65]) b.box(1.5 + s, 0, 0, 0.07, 0.42, 0.36, 0, [0.2, 0.2, 0.22]);
+  for (const [q, m] of [[b, M.conc], [f, lit(t, 0.95, 1.1)]]) { const o = new THREE.Mesh(q.build().rotateY(h).translate(x, 0.15, z), m); o.castShadow = o.receiveShadow = m === M.conc; o.matrixAutoUpdate = false; scene.add(o); }
+}
