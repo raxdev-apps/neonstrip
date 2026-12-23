@@ -279,6 +279,38 @@ def concert():
             if h: s.n(7,b0+x,m,d*.95,96); s.n(12,b0+x,m-5 if m%12 in(7,2) else m-8,d*.9,72)
     for x,m,d in[(0,76,3),(3,79,1),(4,74,4),(8,78,3),(11,81,1),(12,79,4),(16,76,2),(18,79,2),(20,83,4),(24,81,3),(27,79,1),(28,78,4)]: s.n(7,128+x,m,d*.98,78); s.n(5,128+x,m+0,d*.98,80)
     [s.n(q,256,m,6,110) for q in(0,1,4,6,7) for m in(43,50,55,59,62,67)]; s.n(8,256,31,6,112); s.d(256,49,120); s.d(256,57,112); s.d(256,36,120); s.write('concert',4,.5,-14)
+# ---------------------------------------------------------------- the club: 60 bars at 124 bpm, meant to go round and round; src/dance.js counts its beats
+def club():
+    s=Song(124,37)
+    for c,p,v,pan in((0,4,80,44),(1,38,110,64),(2,90,72,64),(3,81,64,84),(4,62,74,40),(5,87,70,64),(6,48,56,64),(7,53,64,64),(10,39,84,64)): s.inst(c,p,v,pan,62,34)
+    s.inst(9,25,112,64,30);pv=None;A=['F:m9','F:m9','Db:maj7','Eb:7'];B=['Db:maj7','Eb:7','F:m9','Ab:maj7'];H=A*4+B*4+['Bb:m7','Bb:m7','Db:maj7','C:7']*2+B*4+A*1
+    S=lambda i:0 if i<8 else 1 if i<16 else 2 if i<32 else 3 if i<40 else 4 if i<56 else 5
+    for i,x in enumerate(H):
+        c=ch(x);t=i*4;pv=voice(c,pv,55,75);r=near(c[0]+24,29,40);k=S(i);full=k in(2,4)
+        if k!=3 or i>37:
+            for q in range(4): s.d(t+q,36,118)
+        for q in range(4):
+            if k!=3: s.d(t+q+.5,46,74 if full else 62)
+        if k in(1,2,4,5) or i>37: [s.d(t+q,39,96) for q in(1,3)]; [s.d(t+q,38,60) for q in(1,3)]
+        for q in range(16):
+            if k>0 and k!=3 and q%4!=2: s.d(t+q*.25,42,34+(q%2)*10)
+        if k!=3:
+            for b,n,d in((.5,0,.35),(1.5,0,.3),(1.75,12,.2),(2.5,0,.35),(3.25,7,.2),(3.5,10,.4)): s.n(1,t+b,r+n,d,104,.003)
+            if full: [s.n(10,t+q+.5,r+12,.3,74,.003) for q in range(4)]
+        for b in((0,.75,1.5,2.75,3.5) if k in(2,4) else (.75,2.75) if k in(0,1,5) else ()): [s.n(0,t+b,m,.28,82 if full else 64,.004) for m in pv]
+        if k in(2,4): [s.n(2,t,m,3.9,58) for m in pv]
+        if k==3: [s.n(6,t,m,3.95,60+(i-32)*4) for m in pv]; [s.n(7,t,m,3.95,56+(i-32)*4) for m in pv[-2:]]; [s.n(3,t+q*.5,pv[q%len(pv)]+12,.45,46+(i-32)*7,.004) for q in range(8)]
+        if i in(38,39): n=8 if i==38 else 16; [s.d(t+q*4/n,38,50+(i-38)*26+q*2) for q in range(n)]
+        if i in(8,16,24,40,48): s.d(t,49,112)
+        if i in(15,31): [s.d(t+3+q*.25,[50,47,45,43][q],96) for q in range(4)]
+    hook=[(0,72,.5),(.75,75,.5),(1.5,77,1),(3,75,.5),(3.5,72,.5),(4,70,.75),(5,72,.5),(5.5,75,1.5),(8,77,.5),(8.75,80,.5),(9.5,79,1),(11,77,.5),(11.5,75,.5),(12,72,2.5)]
+    for b0,h in((64,0),(80,0),(96,1),(112,1),(160,1),(176,1),(192,2),(208,2)):
+        for x,m,d in hook:
+            s.n(3,b0+x,m,d*.9,92,.004)
+            if h: s.n(5,b0+x,m,d*.9,84,.004)
+            if h>1: s.n(4,b0+x,m-12,d*.8,86,.004)
+    for x,m,d in[(0,77,2),(2,80,2),(4,82,3),(7,80,1),(8,77,4),(12,79,4),(16,77,2),(18,80,2),(20,85,3),(23,84,1),(24,82,4),(28,79,4)]: s.n(7,128+x,m,d*.98,84)
+    s.end=240;s.write('club',.02,.5,-14)
 import inspect
-J={'lounge1':lambda:lounge('lounge1',11,84,A1,B1,66,69,M1,M2),'lounge2':lambda:lounge('lounge2',12,76,A2,B2,11,72,M2,M1),'drive1':lambda:drive('drive1',21,100,P1,P1b,76,L1,L2),'drive2':lambda:drive('drive2',22,92,P3,P3b,72,L2,L1),'funk1':lambda:funk('funk1',31,108,F1,F1b,71,K1,K2,66),'funk2':lambda:funk('funk2',32,114,F2,F2b,74,K2,K1,73),'band1':lambda:band('band1',41,148,S1,S1b,69),'band2':lambda:band('band2',42,164,S2,S2b,67),'fountains':fountains,'orbita':orbita,'concert':concert}
+J={'lounge1':lambda:lounge('lounge1',11,84,A1,B1,66,69,M1,M2),'lounge2':lambda:lounge('lounge2',12,76,A2,B2,11,72,M2,M1),'drive1':lambda:drive('drive1',21,100,P1,P1b,76,L1,L2),'drive2':lambda:drive('drive2',22,92,P3,P3b,72,L2,L1),'funk1':lambda:funk('funk1',31,108,F1,F1b,71,K1,K2,66),'funk2':lambda:funk('funk2',32,114,F2,F2b,74,K2,K1,73),'band1':lambda:band('band1',41,148,S1,S1b,69),'band2':lambda:band('band2',42,164,S2,S2b,67),'fountains':fountains,'orbita':orbita,'concert':concert,'club':club}
 for k in (sys.argv[2:] or J): J[k]()
