@@ -48,3 +48,5 @@ body.in #mini,body.in [data-a=drone],body.in [data-a=hour],body.in #b-brk{displa
 .drv #btns{align-items:flex-end;max-width:192px;gap:14px}.drv #b-act{order:3}.drv #b-gas{width:86px;height:112px;border-radius:26px;background:rgba(70,190,120,.42)}.drv #b-brk{width:72px;height:86px;border-radius:22px;background:rgba(220,70,70,.38)}.drv #b-gas.on{background:rgba(90,230,150,.72)}.drv #b-brk.on{background:rgba(255,95,85,.72)}.drv #speedo{bottom:calc(168px + var(--sb))}
 
 .tb{display:inline-block;width:64px;height:7px;border-radius:4px;background:rgba(255,226,196,.2);vertical-align:middle;margin:0 4px;overflow:hidden}.tb i{display:block;height:100%;border-radius:4px}
+
+body.gar #mini,body.gar [data-a=drone],body.gar [data-a=hour]{display:none!important}

@@ -61,7 +61,7 @@ const mat = () => lit(new THREE.MeshPhysicalMaterial({ vertexColors: true, rough
 #endif`, fh: 'varying float vK; varying vec3 vC2,vO,vN0,vC3; varying vec4 vD,vE; float kR=.3,kG=0.; vec3 kE=vec3(0.);', color: SKIN, rough: 'roughnessFactor=kR;', metal: 'if(vK<.5&&kR<.25) metalnessFactor=.35; if(vK>.9&&vK<1.1&&vC2.r>.3) metalnessFactor=.85;', emit: 'totalEmissiveRadiance+=kE; if(vK>4.5&&vK<5.5) totalEmissiveRadiance+=mix(vec3(1.,.8,.2),vec3(.3,.8,1.),step(.5,fract(uT*.15+vO.z*.4)))*mix(.10,2.0,uNight);' });
 
 export function createCars(scene, D, low, ground) {
-  const r = rng(31), m = mat(), N = low === 2 ? 34 : low ? 58 : 74, cap = { sedan: 30, taxi: 22, suv: 22, limo: 5, bus: 5, sport: 9 }, set = {}, col = new THREE.Color();
+  const r = rng(31), m = mat(), N = low === 2 ? 34 : low ? 58 : 74, cap = { sedan: 40, taxi: 24, suv: 32, limo: 8, bus: 5, sport: 18 }, set = {}, col = new THREE.Color();
   for (const lod of [1, 0]) for (const k in TYPES) { const q = new THREE.InstancedMesh(body(TYPES[k], lod), m, cap[k]); q.receiveShadow = true; q.castShadow = !!lod; q.frustumCulled = false; q.count = 0; for (let i = 0; i < cap[k]; i++) q.setColorAt(i, col.set(0xffffff)); scene.add(q); set[k + lod] = q; } let ex = -25, ez = 146; const NR = low === 2 ? 14 : low ? 28 : 45;
   /* road beams at night: soft pools in front of each car */
   const bg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), beam = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { n: G.uNight }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform float n; void main(){ float d=1.-u.y,x=abs(u.x-.5)*2.; float a=(1.-smoothstep(.2,1.,x/(.35+d*.65)))*smoothstep(0.,.12,d)*pow(max(0.,1.-d),1.6); gl_FragColor=vec4(vec3(1.,.9,.72)*a*.16*n,1.); }', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 110); beam.frustumCulled = false; beam.renderOrder = 2; scene.add(beam);
@@ -76,7 +76,7 @@ export function createCars(scene, D, low, ground) {
   const parked = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), E = new THREE.Euler();
   const draw = (t, x, y, z, h, cl, pitch = 0, roll = 0) => { const far = Math.abs(x - ex) + Math.abs(z - ez); if (far > 26 && !LOD.see(x, z, 9) || far > 560 * LOD.k) return; const e = set[t + (Math.abs(x - ex) + Math.abs(z - ez) < NR * 1.3 * LOD.k ? 1 : 0)], i = e.count; if (i >= cap[t]) return; E.set(pitch, h, roll, 'YXZ'); M4.compose(P.set(x, y, z), Q.setFromEuler(E), S); e.setMatrixAt(i, M4); e.setColorAt(i, col.set(cl)); e.count = i + 1; if (y < 0.5 && beam.count < 110) { M4.makeRotationY(h); M4.scale(P.set(6.5, 1, 15)); M4.setPosition(x + Math.sin(h) * TYPES[t].L * 0.5, 0.03, z + Math.cos(h) * TYPES[t].L * 0.5); beam.setMatrixAt(beam.count++, M4); } };
   return {
-    cars, parked, TYPES, mat: m, sets: [...Object.values(set), beam],
+    guests: [], cars, parked, TYPES, mat: m, sets: [...Object.values(set), beam],
     /* sig: signal states; me: things to brake for */
     update(dt, sig, me, eye) { if (eye) { ex = eye.x; ez = eye.z; }
       for (const k in set) set[k].count = 0; beam.count = 0; const o = {};
@@ -87,9 +87,11 @@ export function createCars(scene, D, low, ground) {
         if (c.d >= s.len) { if (c.nx === undefined || c.nx < 0) { c.alive = false; c.x = 1e5; continue; } c.d -= s.len; const ns = seg[c.nx]; const rel = (c.ln + 0.5) / s.L; let nl = Math.min(ns.L - 1, Math.floor(rel * ns.L)); if (ns.k || s.k) nl = Math.min(ns.L - 1, c.ln); c.s = c.nx; c.ln = nl; c.nx = undefined; }
         const S2 = seg[c.s]; at(S2, Math.min(c.d, S2.len), o); const w = (c.ln - (S2.L - 1) / 2) * 3.4; const tx = o.x - o.uz * w, tz = o.z + o.ux * w; const k = 1 - Math.exp(-dt * Math.max(0.6, c.v * 0.42)); const px = c.x, pz = c.z; c.x = mix(c.x + Math.sin(c.h) * c.v * dt * 0.0, tx, 0) ; const qx = tx - px, qz = tz - pz, el = Math.hypot(qx, qz); if (el > 14) { c.x = tx; c.z = tz; c.h = Math.atan2(o.ux, o.uz); } else { const al = qx * o.ux + qz * o.uz, lt = -qx * o.uz + qz * o.ux; const st = lt * k; c.x = px + o.ux * al - o.uz * st; c.z = pz + o.uz * al + o.ux * st; const want = Math.atan2(o.ux * Math.max(c.v, 0.1) * dt - o.uz * st, o.uz * Math.max(c.v, 0.1) * dt + o.ux * st); let dh = want - c.h; while (dh > Math.PI) dh -= 6.2832; while (dh < -Math.PI) dh += 6.2832; if (c.v > 0.4) c.h += dh * Math.min(1, dt * 7); }
         draw(c.t, c.x, 0, c.z, c.h, c.c); }
-      for (const p of parked) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0);
+      for (const p of this.guests) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0); for (const p of parked) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0);
       for (const k in set) { set[k].instanceMatrix.needsUpdate = true; set[k].instanceColor.needsUpdate = true; } beam.instanceMatrix.needsUpdate = true; beam.visible = G.uNight.value > 0.05;
     },
+    /* cars that stand somewhere else, such as in the garage: only these are drawn */
+    still(list, eye) { ex = eye.x; ez = eye.z; for (const k in set) set[k].count = 0; beam.count = 0; for (const p of list) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0); for (const k in set) { set[k].instanceMatrix.needsUpdate = true; set[k].instanceColor.needsUpdate = true; } beam.visible = false; },
     seg, at
   };
 }
