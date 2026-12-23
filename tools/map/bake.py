@@ -58,7 +58,7 @@ for i,(n,t) in W.items():
     h=t.get('highway'); 
     if not h or len(n)<2: continue
     if h in('footway','pedestrian','steps','corridor','path'): foot[i]=t; continue
-    if BL=='z1' and not (t.get('layer') or '0').startswith('-'): t={k:v for k,v in t.items() if k not in('covered','tunnel')}; h='secondary' if h=='tertiary' else h; t['highway']=h; t.setdefault('lanes','2') # downtown the streets run under roofs and bridges
+    if BL in('z1','z2') and not (t.get('layer') or '0').startswith('-'): t={k:v for k,v in t.items() if k not in('covered','tunnel')}; h='secondary' if h=='tertiary' else h; t['highway']=h; t.setdefault('lanes','2') # downtown the streets run under roofs and bridges
     if t.get('tunnel') or t.get('covered')=='yes' or t.get('indoor')=='yes' or int(num(t.get('layer'),0) if (t.get('layer') or '0').lstrip('-').replace('.','').isdigit() else 0)*(-1 if (t.get('layer') or '').startswith('-') else 1)<0: continue
     b=h.replace('_link',''); L=int(num((t.get('lanes') or '0').split(';')[0],0) or 0)
     if b in('primary','secondary','motorway'): w=(L or (3 if b=='primary' else 2))*3.4+.8
@@ -126,7 +126,7 @@ pools=[(i,g) for i,g in pool if g.difference(solid).area>.8*g.area and g.differe
 med=main.buffer(4.2).buffer(-4.2).difference(main).difference(solid); med=unary_union([p.buffer(-.35) for p in polys(med) if p.area>25]).intersection(AREA)
 med=unary_union([p for p in polys(med) if p.area>10])
 paths=unary_union([LineString(P(i)).buffer(3.2) for i,t in foot.items() if len(W[i][0])>1])
-if BL=='z1': paths=unary_union([paths]+[Polygon(P(i)).buffer(0).buffer(4) for i,t in foot.items() if len(W[i][0])>3 and W[i][0][0]==W[i][0][-1]]) # squares and the covered street
+if BL in('z1','z2'): paths=unary_union([paths]+[Polygon(P(i)).buffer(0).buffer(4) for i,t in foot.items() if len(W[i][0])>3 and W[i][0][0]==W[i][0][-1]]) # squares and the covered street
 green=[Polygon(P(i)).buffer(0) for i,(n,t) in W.items() if len(n)>3 and n[0]==n[-1] and (t.get('leisure') in('garden','park') or t.get('landuse')=='grass')]
 land=AREA.difference(unary_union([road,solid.buffer(.3),LAKE.buffer(4),paths.buffer(.6),unary_union([g for _,g in pools]).buffer(3)]))
 beds=land.buffer(-3.2).buffer(2.2)                       # leftover ground away from paths, walls and kerbs becomes planting

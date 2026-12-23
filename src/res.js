@@ -1,6 +1,6 @@
-/* How many points are drawn, 70 to 100 %, in small steps many times a minute, so a heavy corner costs a little sharpness and not a missed frame.
+/* How many points are drawn, 62 to 100 %, in small steps many times a minute, so a heavy corner costs a little sharpness and not a missed frame.
    Fed with the true time between frames; no other parts of the game in here, so tools/res.mjs can try it on a made-up phone. */
-export function createRes(start = 0.9, min = 0.7) {
+export function createRes(start = 0.9, min = 0.62) {
   let k = Math.max(min, Math.min(1, start)), top = 1, n = 0, late = 0, sum = 0, good = 0, hold = 0, from = null, floor = 0, lift = 0;
   return { get k() { return k; }, get atMin() { return k <= min + 0.005 && hold <= 0; }, reset() { n = late = sum = good = 0; },
     /* returns true when the size changed */
