@@ -2,11 +2,11 @@
 import os,sys,json,numpy as np,cv2
 H=os.path.dirname(os.path.abspath(__file__)); R=os.path.join(H,'../..'); sys.path.insert(0,H)
 from blocks import BLOCKS
-B=[min(v[0] for k,v in BLOCKS.items() if k!='z1')-20,min(v[2] for k,v in BLOCKS.items() if k!='z1')-20,max(v[1] for k,v in BLOCKS.items() if k!='z1')+20,max(v[3] for k,v in BLOCKS.items() if k!='z1')+20]; w,h=int(B[2]-B[0]),int(B[3]-B[1])
+B=[min(v[0] for k,v in BLOCKS.items() if k[0]!='z')-20,min(v[2] for k,v in BLOCKS.items() if k[0]!='z')-20,max(v[1] for k,v in BLOCKS.items() if k[0]!='z')+20,max(v[3] for k,v in BLOCKS.items() if k[0]!='z')+20]; w,h=int(B[2]-B[0]),int(B[3]-B[1])
 col=np.zeros((h,w,3),np.float32)+.12; ao=np.ones((h,w),np.float32)
 def put(x0,z0,c,a): y,x=int(z0-B[1]),int(x0-B[0]); col[y:y+c.shape[0],x:x+c.shape[1]]=c; ao[y:y+a.shape[0],x:x+a.shape[1]]=a
 for k,v in BLOCKS.items():
-    if k=='z1': continue # downtown has its own, see fremont.py
+    if k[0]=='z': continue # downtown has its own, see fremont.py
     f=f'{R}/.bake_{k}.npz'
     if os.path.exists(f): d=np.load(f); put(v[0],v[2],d['col'],d['ao'])
     else: print('missing',k)

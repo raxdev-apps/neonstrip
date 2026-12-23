@@ -16,7 +16,7 @@ if BL: OUT+='/'+BL; os.makedirs(OUT,exist_ok=True)
 LON0,LAT0=-115.1730,36.1133; KX=111320*math.cos(math.radians(LAT0)); KY=110940
 X0,X1,Y0,Y1=-448,446,-530,520      # block edge, north up
 if BL: X0,X1,Y0,Y1=BLOCKS[BL][0],BLOCKS[BL][1],-BLOCKS[BL][3],-BLOCKS[BL][2]
-rng=np.random.default_rng(7 if HOME else 100+sorted(BLOCKS).index(BL))
+rng=np.random.default_rng(7 if HOME else 120 if BL=='o1' else 100+sorted(k for k in BLOCKS if k!='o1').index(BL))
 def load(f):
     r=E.parse(f).getroot(); N={};T={}
     for n in r.iter('node'):
@@ -107,8 +107,8 @@ for t,ms in R:
         if g.geom_type=='MultiPolygon': g=max(g.geoms,key=lambda q:q.area)
         if HOME or (g.intersects(AREA) and o[0] not in {b['id'] for b in B}): addb(o[0],g.simplify(.12),t)
 if BL: # a building belongs to the block that holds its middle; towers inside a low outline stay as they are
-    B=[b for b in B if AREA.contains(b['g'].centroid)]
-solid=unary_union([b['g'] for b in B if b['b']<1 and not b['k']]+[Polygon(P(i)).buffer(0) for i in HIDE if BL and i in W and Polygon(P(i)).intersects(AREA)])
+    ALL=B; B=[b for b in B if AREA.contains(b['g'].centroid)]
+solid=unary_union([b['g'] for b in (ALL if BL=='o1' else B) if b['b']<1 and not b['k']]+[Polygon(P(i)).buffer(0) for i in HIDE if BL and i in W and Polygon(P(i)).intersects(AREA)])
 water=[];pool=[]
 for i,(n,t) in W.items():
     if len(n)>3 and n[0]==n[-1] and (t.get('natural')=='water' or t.get('amenity')=='fountain' or t.get('leisure')=='swimming_pool'):
@@ -132,6 +132,7 @@ land=AREA.difference(unary_union([road,solid.buffer(.3),LAKE.buffer(4),paths.buf
 beds=land.buffer(-3.2).buffer(2.2)                       # leftover ground away from paths, walls and kerbs becomes planting
 strip=box(-60,Y0,60,Y1); beds=unary_union([p.simplify(.2) for p in polys(beds.difference(box(20,40,235,140) if HOME else Polygon())) if p.area>45]+[g.intersection(land.buffer(-.8)) for g in green if g.intersects(AREA)])
 beds=unary_union([p for p in polys(beds) if p.area>20]+polys(med))
+if BL=='o1': beds=beds.difference(Point(983,881).buffer(114)) # paved all around the orb
 walk=AREA.difference(unary_union([road,LAKE,unary_union([g for _,g in pools])]))
 
 # ---------------------------------------------------------------- paint
@@ -334,6 +335,8 @@ for x,z,dx,dz,k in LP:
     u,v=int(x+dx*3-X0),int(z+dz*3+Y1)
     if 0<=u<lw and 0<=v<lh: sp[v,u]+=np.array([1,.74,.46])*(150 if k==0 else 60)
 col+=cv2.GaussianBlur(sp,(0,0),5.5); col+=np.array([.035,.03,.05])
+if BL=='o1': # the orb lights its square, the show itself is added by the game
+    gy,gx=np.mgrid[0:lh,0:lw]; d=np.hypot(gx+X0-983,gy-Y1+881); col+=(np.array([.16,.22,.42])*np.clip(1-(d-86)/70,0,1)[...,None]**1.6)
 ao=np.ones((lh,lw),np.float32); m=np.zeros((lh,lw),np.uint8); fill(solid,1,m,1); ao-=cv2.GaussianBlur(m.astype(np.float32),(0,0),2.2)*.62
 if BL: np.savez_compressed(OUT+'/../../.bake_'+BL+'.npz',col=np.clip(col/2.2,0,1)**.5,ao=np.clip(ao,0,1))
 else: cv2.imwrite(OUT+'/light.jpg',(np.clip(col/2.2,0,1)**.5*255).astype(np.uint8)[...,::-1],[1,90]); cv2.imwrite(OUT+'/shade.jpg',(np.clip(ao,0,1)*255).astype(np.uint8),[1,88])
