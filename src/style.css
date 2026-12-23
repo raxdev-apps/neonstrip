@@ -46,3 +46,5 @@ body.in #mini,body.in [data-a=drone],body.in [data-a=hour],body.in #b-brk{displa
 
 .drv #stick{width:164px;height:76px;border-radius:38px;bottom:calc(48px + var(--sb));left:calc(18px + var(--sl))}.drv #stick:before,.drv #stick:after{content:"";position:absolute;top:50%;width:10px;height:10px;margin-top:-6px;border:solid rgba(255,244,230,.75);border-width:3px 0 0 3px}.drv #stick:before{left:16px;transform:rotate(-45deg)}.drv #stick:after{right:16px;transform:rotate(135deg)}
 .drv #btns{align-items:flex-end;max-width:192px;gap:14px}.drv #b-act{order:3}.drv #b-gas{width:86px;height:112px;border-radius:26px;background:rgba(70,190,120,.42)}.drv #b-brk{width:72px;height:86px;border-radius:22px;background:rgba(220,70,70,.38)}.drv #b-gas.on{background:rgba(90,230,150,.72)}.drv #b-brk.on{background:rgba(255,95,85,.72)}.drv #speedo{bottom:calc(168px + var(--sb))}
+
+.tb{display:inline-block;width:64px;height:7px;border-radius:4px;background:rgba(255,226,196,.2);vertical-align:middle;margin:0 4px;overflow:hidden}.tb i{display:block;height:100%;border-radius:4px}
