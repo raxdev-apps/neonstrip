@@ -1,10 +1,10 @@
 /* The three games on the screen: slot, roulette, blackjack. bank = { get(), add(n) } holds the money; it is taken before anything moves, so leaving never pays. */
 import { REEL, PAY3, slotSpin, WHEEL, isRed, roulettePay, rnd, shoe, count, natural, settle } from './rules.js';
 import { symbol } from './symbols.js';
-const BETS = [5, 25, 100, 500], money = (n) => '$' + Math.round(n * 100) / 100, wait = (t) => new Promise((r) => setTimeout(r, t));
-export function createGames({ bank, L, snd, open, close }) {
+let BETS = [5, 25, 100, 500]; const money = (n) => '$' + Math.round(n * 100) / 100, wait = (t) => new Promise((r) => setTimeout(r, t));
+export function createGames({ high, bank, L, snd, open, close }) {
   let bet = 5, box = null, alive = 0, busy = false; const $ = (s) => box.querySelector(s), t = () => L().g;
-  const chips = () => `<div class="chips">${BETS.map((b) => `<button class="chip c${b} ${b === bet ? 'on' : ''}" data-bet="${b}" ${bank.get() < b ? 'disabled' : ''}>${b}</button>`).join('')}</div>`;
+  const chips = () => { BETS = [5, 25, 100, 500, ...(high && high() ? [2500] : [])]; if (!BETS.includes(bet)) bet = 5; return `<div class="chips">${BETS.map((b) => `<button class="chip c${b} ${b === bet ? 'on' : ''}" data-bet="${b}" ${bank.get() < b ? 'disabled' : ''}>${b}</button>`).join('')}</div>`; };
   const cash = () => { const e = $('.cashline b'); if (e) e.textContent = money(bank.get()); box.querySelectorAll('.chip').forEach((c) => { c.disabled = busy || bank.get() < +c.dataset.bet; c.classList.toggle('on', +c.dataset.bet === bet); }); };
   const say = (h, cl = '') => { const e = $('.say'); e.className = 'say ' + cl; e.innerHTML = h; };
   const fit = () => { if (bank.get() < bet) bet = [...BETS].reverse().find((b) => b <= bank.get()) || BETS[0]; };
