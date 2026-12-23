@@ -19,3 +19,8 @@ export const natural = (h) => h.length === 2 && count(h).v === 21;
 export const dealer = (h, s) => { while (count(h).v < 17) h.push(s.pop()); return h; };
 /* what comes back for a stake of 1 */
 export const settle = (me, de) => { const a = count(me).v, b = count(de).v; if (a > 21) return 0; if (natural(me)) return natural(de) ? 1 : 2.5; if (natural(de)) return 0; return b > 21 || a > b ? 2 : a === b ? 1 : 0; };
+
+/* ---- wheel of fortune: a standing wheel with 54 fields. The number says how many times the stake comes back, the stake included */
+export const SIX = { 2: 26, 4: 13, 7: 7, 10: 5, 25: 2, 50: 1 };
+export const RIM = (() => { const o = [], left = {}; for (let i = 0; i < 54; i++) { let b = null, bd = -9; for (const k in SIX) { const d = SIX[k] * (i + 0.5) / 54 - (left[k] || 0); if (d > bd && !(o[i - 1] === +k && k !== '2')) { bd = d; b = k; } } left[b] = (left[b] || 0) + 1; o.push(+b); } return o; })();
+export const sixPay = (k, i) => (RIM[i] === +k ? RIM[i] : 0);
