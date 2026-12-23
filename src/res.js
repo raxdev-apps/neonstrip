@@ -7,7 +7,7 @@ export function createRes(start = 0.9, min = 0.7) {
     feed(raw) {
       n++; sum += raw; if (raw > 0.0225) late++; if (sum < 0.5) return false; const l = late, q = late / n, was = k; n = late = 0; const dt = sum; sum = 0; lift += dt; if (hold > 0) { hold -= dt; return false; }
       if (l >= 2) { good = 0; if (!from) from = { q, k }; if (k > min) { top = Math.max(min, Math.min(top, k - 0.02)); k = Math.max(min, k - (l >= 6 ? 0.1 : 0.05)); lift = 0; floor = 0; }
-        else if (++floor >= 6 && q < 0.5 && q > from.q * 0.7) { /* fewer points did not help, so the points are not what is slow: give the picture back */ k = Math.max(k, Math.min(0.9, from.k)); top = 1; hold = 45; from = null; floor = 0; } }
+        else if (++floor >= 6 && q < 0.2 && q > from.q * 0.7) { /* fewer points did not help, so the points are not what is slow: give the picture back */ k = Math.max(k, Math.min(0.9, from.k)); top = 1; hold = 45; from = null; floor = 0; } }
       else if (!l) { good += dt; if (good > 3 && k < top) { k = Math.min(top, k + 0.02); good = 1.5; } if (good > 6) from = null; if (lift > 20 && top < 1) { top = Math.min(1, top + 0.03); lift = 0; } } else good = Math.min(good, 1);
       return k !== was; } };
 }
