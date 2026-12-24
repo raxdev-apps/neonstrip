@@ -73,3 +73,8 @@ body.talk #btns,body.talk #stick,body.talk #right,body.talk #goal,body.talk #sta
 .flash{position:fixed;inset:0;background:#fff;z-index:40;pointer-events:none;animation:flash .5s forwards}@keyframes flash{to{opacity:0}}
 /* while driving the talk must not cover the wheel and the pedals */
 body.drv #say{left:12px;right:74px;bottom:auto;top:calc(164px + env(safe-area-inset-top));width:auto;max-width:460px;transform:none;animation:none;padding:12px 16px 9px}body.drv #say p{font-size:15px;min-height:0}body.drv #say~#toast,body.drv #toast:has(~ #say:not([hidden])){opacity:0}body.drv #say[hidden]~#toast{opacity:1}
+
+#copfx{position:fixed;inset:0;z-index:3;pointer-events:none;animation:cop .76s linear infinite}#copfx[hidden]{display:none}@keyframes cop{0%,46%{box-shadow:inset 26px 0 70px -18px rgba(40,90,255,.66)}50%,96%{box-shadow:inset -26px 0 70px -18px rgba(40,90,255,.68)}}
+.ws{display:inline-flex;gap:3px;margin-left:5px;vertical-align:-2px;font-style:normal}.ws i{width:11px;height:13px;background:rgba(255,255,255,.2);clip-path:polygon(50% 0,100% 16%,94% 66%,50% 100%,6% 66%,0 16%)}.ws i.y{background:#4f8bff;animation:ws .76s steps(1) infinite}@keyframes ws{50%{background:#a9c6ff}}
+.gb{display:inline-block;width:64px;height:7px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden;text-decoration:none;vertical-align:1px}.gb i{display:block;height:100%;background:#ff5a4a}
+#safe{display:block;width:min(74vw,46vh,340px);aspect-ratio:1;margin:4px auto 0;touch-action:none;cursor:grab}.sfn{display:flex;justify-content:space-between;align-items:center;font-size:19px;padding:4px 6px 10px}.sfn b{color:#7dff9b;letter-spacing:4px}
