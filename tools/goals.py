@@ -1,0 +1,25 @@
+"""Signs, postcards, tasks of the day, days in a row, ramps, 100 %: python3 tools/goals.py <folder for pictures>; ends with ERRORS []."""
+import http.server,threading,functools,sys,os
+from playwright.sync_api import sync_playwright
+out=sys.argv[1];os.makedirs(out,exist_ok=True)
+http.server.SimpleHTTPRequestHandler.log_message=lambda *a:None;s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')));threading.Thread(target=s.serve_forever,daemon=True).start();err=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);g=b.new_context(viewport={'width':384,'height':721},device_scale_factor=1.5,has_touch=True,is_mobile=True).new_page();g.set_default_timeout(200000);g.on('pageerror',lambda e:err.append(str(e)));g.on('console',lambda m:err.append(m.text[:300]) if m.type=='error' else None)
+    g.add_init_script("HTMLMediaElement.prototype.play=()=>Promise.reject()");g.goto(f'http://127.0.0.1:{s.server_port}/index.html#test')
+    def boot(): g.wait_for_function('window.NS',timeout=300000);g.evaluate("()=>{NS.state.hour=21}");g.click('#play');g.wait_for_timeout(300)
+    boot();J=lambda js,a=None:g.evaluate(js,a);adv=lambda t,d=.05:J("([n,d])=>{const R=NS.R,r=R.render;R.render=()=>{};for(let i=0;i<n;i++)NS.frame(d);R.render=r;NS.hud()}",[int(t/d),d])
+    def ok(c,t):
+        print('ok' if c else 'BAD',t,flush=True)
+        if not c: err.append(t)
+    cash=lambda:round(J("()=>NS.state.cash"))
+    J("async()=>{const q=NS.goals().at[0];await NS.go(q[0]+1.6,q[1],0);Object.assign(NS.state.me,{x:q[0]+Math.sin(q[2])*1.5,z:q[1]+Math.cos(q[2])*1.5});NS.state.met.daily=null}");adv(.3);ok('neon' in g.inner_text('#b-act').lower(),'button at the sign');c=cash();J("()=>NS.act()");adv(1.2);ok(cash()==c+150 and J("()=>NS.goals().lit.length")==1,'one sign lit, $150');ok(J("()=>NS.goals().near()")==-1,'and only once');J("()=>{NS.view.yaw=Math.atan2(NS.goals().at[0][0]-NS.state.me.x,NS.goals().at[0][1]-NS.state.me.z);NS.view.dist=5;NS.frame(.02);NS.frame(.02)}");g.screenshot(path=f'{out}/sign.png')
+    for i in(1,2,3,4): J("(i)=>NS.goals().light(i)",i)
+    g.wait_for_function("!document.querySelector('#sheet').hidden",timeout=9000,polling=100);ok('Triglav' in g.inner_text('#sheet'),'first postcard');g.screenshot(path=f'{out}/card.png');g.click('#sheet button')
+    # the day: three tasks, paid once; the next day in a row; a day missed
+    J("()=>{const m=NS.state.met;m.st.walk=0;m.daily=null}");adv(1);d=J("()=>NS.state.met.daily");ok(len(d['t'])==3 and len({e[0] for e in d['t']})==3,f"three tasks {[e[:2] for e in d['t']]}");J("()=>{const q=NS.state.met.daily;q.base=q.base.map((b,i)=>b-q.t[i][1])}");c=cash();adv(1);adv(1);ok(cash()==c+sum(e[2] for e in d['t'])+600 and J("()=>NS.state.met.daily.streak")==1,'paid, first day');c=cash();adv(2);ok(cash()==c,'paid only once')
+    shift="(n)=>{const e=new Date(Date.now()-n*864e5);NS.state.met.daily.d=`${e.getFullYear()}-${e.getMonth()+1}-${e.getDate()}`}";J(shift,1);adv(1);ok(J("()=>[NS.state.met.daily.streak,NS.state.met.daily.all]")==[1,0],'next day keeps the row');J("()=>{NS.state.met.daily.all=1;NS.state.met.daily.streak=4}");J(shift,2);adv(1);ok(J("()=>NS.state.met.daily.streak")==0,'a missed day starts again')
+    J("()=>NS.goals().sheet()");g.wait_for_timeout(200);g.screenshot(path=f'{out}/sheet.png');g.click('[data-b=s]');adv(.2);ok(J("()=>!!NS.way()"),'way to the nearest sign')
+    ok(J("()=>NS.W.cars.ramps.length")==10,'ten ramps');J("()=>{NS.state.met.gar={own:{sport:{c:1,g:0,e:0,t:0,n:0}},now:'sport'};NS.syncCar(0);NS.raceGo(0,NS.MYCAR)}");g.wait_for_function("NS.race().on",polling=100);g.wait_for_timeout(900);adv(.2);ok(J("()=>!NS.goals().active&&!NS.W.cars.ramps"),'no ramps in a race');J("()=>{NS.race().stop()}");adv(.2);ok(J("()=>NS.goals().active"),'ramps back')
+    n=J("()=>NS.goals().lit.length");J("()=>localStorage.setItem('neonstrip.x','1')");J("()=>NS.bank.add(1)");g.reload();boot();ok(J("()=>NS.goals().lit.length")==n and J("()=>NS.goals().meshes[0].geometry.attributes.lit.array[2]")==1,'signs stay lit after a new start')
+    J("()=>{const s=NS.state,m=s.met,N=20;for(let i=0;i<N;i++)if(!NS.goals().lit.includes(i))NS.goals().lit.push(i);s.seen=NS.VIEWS.map((_,i)=>i);for(let i=0;i<10;i++)NS.goals().J[i]=30;NS.fame.set(5);m.home=1;NS.biz.S().own={cart:1,bar:1,club:1,share:1};m.gar.own=Object.fromEntries(['sedan','moto','suv','muscle','sport','hyper'].map(k=>[k,{c:1}]));m.race={0:{won:1},1:{won:1},2:{won:1}};m.heist={d:[],won:{0:1,1:1,2:1}};m.dome=m.zip=m.gigs=1;m.st.dance=1;m.story={m:9,s:0,k:0}}");ok(97<J("()=>NS.goals().total()")<99,'all but the last mission: 98 %');J("()=>{NS.state.met.story={m:10,s:0,k:0}}");c=cash();adv(1);ok(cash()>=c+50000 and '100' in g.inner_text('#sheet'),'100 %, once');g.screenshot(path=f'{out}/full.png')
+    print('ERRORS',err);b.close()
