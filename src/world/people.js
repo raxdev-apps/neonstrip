@@ -3,8 +3,8 @@
    so hundreds of walkers are two draw calls. Model in metres, facing +z. */
 import * as THREE from 'three';
 import { G, LIGHT, rng, LOD } from './common.js';
-export const ACT = { idle: 0, walk: 1, run: 2, photo: 8, wave: 10, talk: 15, text: 19, hang: 21, dance: 22, ride: 23 };
-const SKIN = [0xeec1a2, 0xdba67f, 0xc48a60, 0xa66f49, 0x74492f, 0x4e3021], HAIR = [0x1c130e, 0x38241a, 0x5f4029, 0xa88350, 0x120f10, 0xa3a09c, 0x7a3a1e];
+export const ACT = { idle: 0, walk: 1, run: 2, photo: 8, wave: 10, talk: 15, text: 19, hang: 21, dance: 22, ride: 23, clap: 24, play: 25, statue: 26 };
+const SKIN = [0xeec1a2, 0xdba67f, 0xc48a60, 0xa66f49, 0x74492f, 0x4e3021, 0xd9a032, 0xb9bec6], HAIR = [0x1c130e, 0x38241a, 0x5f4029, 0xa88350, 0x120f10, 0xa3a09c, 0x7a3a1e, 0xd9a032];
 const B = { long: 1, skirt: 2, sleeves: 4, cap: 8, hat: 16, shades: 32, pack: 64, purse: 128, beard: 256, belt: 512 };
 const lin = (a) => a.map((h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }).join(',');
 
@@ -27,13 +27,16 @@ const VERT = `attribute vec4 aW1,aW2; attribute vec4 aA; attribute vec2 aM; attr
     if(hat&&(F==12.||F==11.)&&pP.y>uF[v*2].y+.035){ pP.xz=mix(vec2(0.,nk.z+.03),pP.xz,F==12.?.96:1.01); pP.y-=.006; }
     if(F==0.&&aM.y==1.&&has(2.)){ float k=1.-smoothstep(hp.y+.03,hp.y+.10,pP.y); pP.xz*=1.-.13*k; }
     vec3 L=vec3(-.02,.03,0.),R=vec3(-.02,.03,0.); float sL=.05,sR=.05,eL=-.16,eR=-.16,oL=.0,oR=.0,ln=0.,hd=0.,hy=0.,hz=0.,tw=0.,sx=0.,wr=0.; float q=.5+.5*sin(t*.13+aPose.w*40.);
-    if(A<.5||A==19.||A==15.||A==8.||A==10.){ float s=smoothstep(.25,.75,q); sx=.030*(s*2.-1.); L.y=.03+.34*(1.-s); L.x=-.17*(1.-s); L.z=.14*(1.-s); R.y=.03+.34*s; R.x=-.17*s; R.z=.14*s; L.z=-(L.x+L.y)+.10*(1.-s); R.z=-(R.x+R.y)+.10*s; ln=.012*sin(t*.55); hz=.05*sin(t*.14); hy=.50*smoothstep(.2,.9,sin(t*.11+1.))-.45*smoothstep(.3,.95,sin(t*.083+4.)); hd=.05*sin(t*.13); sL+=.05*sin(t*.21); sR-=.05*sin(t*.19); }
+    if(A<.5||A==19.||A==15.||A==8.||A==10.||A==24.||A==25.){ float s=smoothstep(.25,.75,q); sx=.030*(s*2.-1.); L.y=.03+.34*(1.-s); L.x=-.17*(1.-s); L.z=.14*(1.-s); R.y=.03+.34*s; R.x=-.17*s; R.z=.14*s; L.z=-(L.x+L.y)+.10*(1.-s); R.z=-(R.x+R.y)+.10*s; ln=.012*sin(t*.55); hz=.05*sin(t*.14); hy=.50*smoothstep(.2,.9,sin(t*.11+1.))-.45*smoothstep(.3,.95,sin(t*.083+4.)); hd=.05*sin(t*.13); sL+=.05*sin(t*.21); sR-=.05*sin(t*.19); }
     if(A==1.){ float ru=max(0.,m-.95)*2.; L=leg(w,m); R=leg(w+3.14159,m); L.x+=.13*ru; R.x+=.13*ru; L.y-=.10*ru*bump(w-.75,5.); R.y-=.10*ru*bump(w-3.89,5.); float cs=cos(w); sL=(.40*cs+.02)*m; sR=(-.40*cs+.02)*m; eL=-.18-.20*m*(.5-.5*cs)-ru*1.25; eR=-.18-.20*m*(.5+.5*cs)-ru*1.25; tw=.085*cs*m; sx=.022*sin(w)*m; ln=.035*m+ru*.07; hd=-.02; hy=.10*sin(t*.05+aPose.w*30.); wr=.05; }
     else if(A==2.){ float cs=cos(w+.75),c0=cos(w); L=mix(leg(w,1.2),stride(w),m); R=mix(leg(w+3.14159,1.2),stride(w+3.14159),m); sL=mix(.48*c0,.12+.66*cs,m); sR=mix(-.48*c0,.12-.66*cs,m); eL=mix(-.35,-1.62+.22*cs,m); eR=mix(-.35,-1.62-.22*cs,m); oL=oR=-.05*m; tw=mix(.10*c0,.17*cs,m); sx=.012*sin(w); ln=mix(.04,.15,m); hd=-.10*m; wr=.05; }
     else if(A==8.){ sL=-1.18; sR=-1.18; eL=-1.02; eR=-1.02; oL=-.34; oR=-.34; hd=-.05; hy=0.; ln=-.035; }
     else if(A==10.){ sR=-2.55; eR=-.45; oR=.22+.24*sin(w*1.6); hd=-.10; hy=0.; }
     else if(A==15.){ sR=-.42+.22*sin(w*.7); eR=-1.25-.35*sin(w*.7+.8); oR=-.10; sL=-.12+.10*sin(w*.5+2.); eL=-.7-.2*sin(w*.4); hy=.16*sin(w*.33); hd=.06*sin(w*.9); }
     else if(A==19.){ sR=-.52; eR=-1.55; oR=-.24; hd=.40; hy=-.05; }
+    else if(A==24.){ /* clapping */ float c=.5+.5*sin(w*2.); sL=sR=-1.02+.05*sin(w); eL=eR=-1.02; oL=oR=-.36+.15*c; hy=.12*sin(t*.2); hd=.04; }
+    else if(A==25.){ /* playing the guitar */ sR=-.52+.03*sin(w*4.); eR=-1.18+.16*sin(w*4.); oR=-.34; sL=-.72; eL=-1.02+.05*sin(w*.7); oL=.10; hd=.24+.04*sin(w*2.); hy=.18+.08*sin(w*.5); tw=.05*sin(w); }
+    else if(A==26.){ /* a statue: one arm to the sky, one on the hip, no breath */ L=vec3(-.30,.42,-.02); R=vec3(-.02,.03,0.); sR=-2.50; eR=-.12; oR=.16; sL=-.10; eL=-1.45; oL=.62; hd=-.22; hy=-.25; }
     else if(A==21.){ float g=.10*sin(t*.35+aPose.w*20.); L=vec3(-1.28+g,1.22-g,.25); R=vec3(-1.18-g,1.06+g,.25); sL=sR=-2.72; eL=eR=-.30; oL=oR=-.10; hd=.16; hy=.25*sin(t*.12); }
     else if(A==23.){ /* on a motorbike: seat, knees at the tank, hands on the bars */ L=vec3(-1.38,1.95,-.40); R=L; sL=sR=-1.42; eL=eR=-.46; oL=oR=.20; ln=.52; hd=-.38; }
     else if(A==22.){ /* dancing: one turn of the phase is two beats; three ways to do it, chosen by the person's seed */ float f=.5-.5*cos(2.*w),k=floor(aPose.w*2.99),u=max(0.,sin(w)),v=max(0.,-sin(w)); L=vec3(-.26*f-.34*u-.05,.50*f+.72*u+.08,0.)*m; R=vec3(-.26*f-.34*v-.05,.50*f+.72*v+.08,0.)*m; L.z=-(L.x+L.y)+.30*u*m; R.z=-(R.x+R.y)+.30*v*m; sx=.055*sin(w)*m; tw=.17*sin(w)*m; hy=.28*sin(w*.5+aPose.w*9.); hd=.05+.09*f*m; ln=.03+.05*f*m; hz=.06*sin(w);
@@ -45,7 +48,7 @@ const VERT = `attribute vec4 aW1,aW2; attribute vec4 aA; attribute vec2 aM; attr
     float up=1.-lw; rx(vec2(hp.y,hp.z),ln*up); ry(vec2(0.,hp.z),tw*(smoothstep(hp.y,sh.y,pP.y)*1.6-.6)*up);
     float l1=hp.y-kn.y,l2=kn.y-an.y,eL2=l1*cos(L.x)+l2*cos(L.x+L.y),eR2=l1*cos(R.x)+l2*cos(R.x+R.y); pP.x+=sx*smoothstep(0.,hp.y,pP.y); pP.y+=max(eL2,eR2)-l1-l2+(A==1.?.012*m*abs(sin(w)):A==2.?m*.045*(1.-cos(2.*(w-1.1))):0.); }`;
 const PASS = 'vTop=aTop.rgb; vLow=aLow.rgb; vI=vec4(aM.y,aA.x,aA.y,aLook.w+aPose.w*.9); vF.w=aTop.w+aLow.w*10.+aLook.x*100.; vEb=aLook.y;';
-const FRAG = `varying vec3 vO,vTop,vLow; varying vec4 vI; varying vec4 vF; varying vec3 vK; varying float vEb; varying vec2 vEy; const vec3 SK[6]=vec3[6](${lin(SKIN)}); const vec3 HR[7]=vec3[7](${lin(HAIR)});
+const FRAG = `varying vec3 vO,vTop,vLow; varying vec4 vI; varying vec4 vF; varying vec3 vK; varying float vEb; varying vec2 vEy; const vec3 SK[8]=vec3[8](${lin(SKIN)}); const vec3 HR[8]=vec3[8](${lin(HAIR)});
   float ph(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); } float pn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y); }
   float pHt=0.,pRo=.85; bool pb(float b){ return mod(floor(vEb/b),2.)>.5; }
   vec3 dress(){ float S=floor(vI.x+.5),sd=fract(vI.w)/.9,pt=floor(vI.w); float id=vF.w; int who=int((id+.5)/100.),hr=int(mod(id+.5,100.)/10.),sk=int(mod(id+.5,10.)); vec3 o=vO,c; float an=atan(o.x,abs(o.z-.02)+.015);
@@ -63,7 +66,7 @@ const FRAG = `varying vec3 vO,vTop,vLow; varying vec4 vI; varying vec4 vF; varyi
     else if(S<8.5){ float r=length(vEy); vec3 ir=mix(vec3(.10,.05,.025),mix(vec3(.10,.17,.22),vec3(.12,.15,.06),step(.5,fract(vI.w*5.))),step(.62,fract(vI.w*9.))*step(float(sk),1.5)); c=mix(vec3(.62,.58,.55),ir*(.6+1.2*smoothstep(.1,.42,r)),1.-smoothstep(.40,.45,r)); c*=smoothstep(.16,.20,r); c*=1.-.45*smoothstep(.0,.75,vEy.y); pRo=.06; }
     else if(S<9.5){ vec3 k=fract(vI.w*13.)>.55?vec3(.86,.85,.82):fract(vI.w*13.)>.25?vec3(.045,.045,.05):vTop*.6; c=k; float so=1.-smoothstep(.019,.022,o.y); c=mix(c,vec3(.88,.87,.84),so); c*=1.-.35*smoothstep(.003,.001,abs(o.y-.0215)); pRo=.7; }
     else if(S<10.5){ c=mix(vec3(.035,.06,.12),mix(vec3(.55,.05,.05),vec3(.72,.70,.64),step(.6,fract(vI.w*3.))),step(.35,fract(vI.w*3.))); pRo=.9; } else if(S<11.5){ c=mix(vec3(.72,.60,.40),vec3(.86,.82,.72),step(.5,fract(vI.w*3.)))*(.85+.2*pn(vec2(an*60.,o.y*300.))); float bn=smoothstep(.012,.010,abs(o.y-vF.y-.052)); c=mix(c,vec3(.06,.04,.035),bn*step(length(vec2(o.x,o.z-.11)),.125)); pRo=.95; } else if(S<12.5){ c=vec3(.012); pRo=.05; } else if(S<13.5){ c=vec3(.015); pRo=.15; } else { c=mix(vec3(.045),mix(vec3(.24,.11,.05),vec3(.10,.16,.12),step(.5,fract(vI.w*6.))),step(.4,fract(vI.w*6.))); pRo=.7; }
-    float ao=vI.y; return c*mix(mix(vec3(.62,.36,.30),vec3(.42),step(.5,abs(S-3.))),vec3(1.),ao*ao*.4+ao*.6); }`;
+    if(sk>5){ c=SK[sk]*(.74+.40*pn(o.xy*34.)); pRo=.30; } float ao=vI.y; return c*mix(mix(vec3(.62,.36,.30),vec3(.42),step(.5,abs(S-3.))),vec3(1.),ao*ao*.4+ao*.6); }`;
 const BUMP = `{ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); vec3 gr=sign(dt)*(dFdx(pHt)*r1+dFdy(pHt)*r2); normal=normalize(abs(dt)*normal-gr*1.15); }`;
 
 export const look = (o = {}) => { let b = 0; for (const k in B) if (o[k]) b |= B[k]; return { who: o.who ?? 0, top: new THREE.Color(o.top ?? 0xe8e6e0), low: new THREE.Color(o.low ?? 0x2c3a50), skin: o.skin ?? 0, hair: o.hair ?? 1, bits: b, style: o.style ?? 10, pat: o.pat ?? 0, seed: o.seed ?? 0.3 }; };
