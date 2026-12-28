@@ -96,7 +96,7 @@ export function createCars(scene, D, low, ground) {
     /* sig: signal states; me: things to brake for */
     update(dt, sig, me, eye) { if (eye) { ex = eye.x; ez = eye.z; }
       for (const k in set) set[k].count = 0; beam.count = neon.count = 0; const o = {};
-      for (const c of cars) { if (c.alive && Math.hypot(c.x - ex, c.z - ez) > 430) { c.alive = false; c.x = 1e5; c.nx = undefined; } if (!c.alive) { if (r() < dt * 1.5) spawn(c); continue; } if (this.ramps && c.ln === 0) for (const r of this.ramps) if (r.seg === c.s && r.d - c.d < 55 && r.d - c.d > -6) { c.ln = 1; break; } const s = seg[c.s]; let tgt = c.vm * (s.k ? 0.55 : 1), rem = s.len - c.d;
+      for (const c of this.none ? [] : cars) { if (c.alive && Math.hypot(c.x - ex, c.z - ez) > 430) { c.alive = false; c.x = 1e5; c.nx = undefined; } if (!c.alive) { if (r() < dt * 1.5) spawn(c); continue; } if (this.ramps && c.ln === 0) for (const r of this.ramps) if (r.seg === c.s && r.d - c.d < 55 && r.d - c.d > -6) { c.ln = 1; break; } const s = seg[c.s]; let tgt = c.vm * (s.k ? 0.55 : 1), rem = s.len - c.d;
         if (s.s && sig[s.s] < 2 && rem < 34 && rem > 0.5) tgt = Math.min(tgt, Math.max(0, (rem - c.l / 2 - 1.6) * 0.55)); if (rem < 14 && c.nx === undefined && s.n.length) { const [ax, az] = dirOf(s, 1); let best = -1, bs = -9; for (const n of s.n) { const [bx, bz] = dirOf(seg[n], 0), dt2 = ax * bx + az * bz, cr = ax * bz - az * bx; let sc = dt2 + (r() - 0.5) * 0.9; if (cr > 0.4 && c.ln < s.L - 1) sc -= 2; if (cr < -0.4 && c.ln > 0) sc -= 2; if (dt2 < -0.5) sc -= 1.4; if (sc > bs) { bs = sc; best = n; } } c.nx = best; } 
         const fx = Math.sin(c.h), fz = Math.cos(c.h); for (const e of cars) { if (e === c || !e.alive) continue; const dx = e.x - c.x, dz = e.z - c.z, f = dx * fx + dz * fz; if (f < 0 || f > 30) continue; const sd = Math.abs(dx * fz - dz * fx); if (sd < 1.7 && Math.cos(e.h - c.h) > -0.3) { const gap = f - (c.l + e.l) / 2 - 2; tgt = Math.min(tgt, Math.max(0, gap * 0.75 + (gap < 5 ? 0 : e.v * 0.5))); } } for (const e of me) { const dx = e.x - c.x, dz = e.z - c.z, f = dx * fx + dz * fz; if (f > 0 && f < 18 && Math.abs(dx * fz - dz * fx) < 1.9 && (e.y || 0) < 3) tgt = Math.min(tgt, Math.max(0, (f - c.l / 2 - 2.6) * 0.7)); }
         c.wait = c.v < 0.3 ? c.wait + dt : 0; if (c.wait > (Math.hypot(c.x - ex, c.z - ez) < 40 ? 14 : 45)) { c.alive = false; c.x = 1e5; continue; } const a = tgt > c.v ? 3.2 : -7.5; c.br = tgt < c.v - 0.4; c.v = a > 0 ? Math.min(tgt, c.v + a * dt) : Math.max(tgt, c.v + a * dt); c.d += c.v * dt;
@@ -109,6 +109,8 @@ export function createCars(scene, D, low, ground) {
     },
     /* cars that stand somewhere else, such as in the garage: only these are drawn */
     still(list, eye) { ex = eye.x; ez = eye.z; for (const k in set) set[k].count = 0; beam.count = neon.count = 0; for (const p of list) under(p); neon.visible = neon.count > 0; if (neon.count) neon.instanceMatrix.needsUpdate = neon.instanceColor.needsUpdate = true; for (const p of list) draw(p.t, p.x, p.y || 0, p.z, p.h, p.c, p.pitch || 0, p.roll || 0); for (const k in set) { const q = set[k]; q.visible = q.count > 0; if (!q.count) continue; for (const b of [q.instanceMatrix, q.instanceColor]) { b.clearUpdateRanges(); b.addUpdateRange(0, q.count * b.itemSize); b.needsUpdate = true; } } beam.visible = false; },
+    /* new traffic around a place, as at the start */
+    fresh(x, z) { ex = x; ez = z; for (const c of cars) { c.alive = false; c.x = c.z = 1e5; } for (const c of cars) spawn(c, true); },
     seg, at
   };
 }

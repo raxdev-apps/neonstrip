@@ -14,7 +14,7 @@ export function createBlocks(scene, W, S, base, low, ver) {
   const off = (b) => { b.on = 0; (W.city.sil[b.i] || []).forEach((m) => { m.visible = true; }); W.walk.remove(b.walk); W.flora.remove(b.id); W.ground.dropHeads(b.sig); const s = new Set(b.got); W.hide = W.hide.filter((m) => !s.has(m)); small = small.filter((m) => !s.has(m)); drop.push(...b.got); b.got = []; b.mini?.close?.(); b.mini = b.D = b.walk = b.heads = null; };
   let lx = 1e9, lz = 1e9;
   return {
-    B, get busy() { return !!busy || up.length > 0 || jobs.length > 0; }, get heavy() { return up.length > 0 || jobs.length > 0; }, loaded: () => Object.values(B).filter((b) => b.on === 2),
+    B, get busy() { return !!busy || up.length > 0 || jobs.length > 0; }, get left() { return drop.length; }, get heavy() { return up.length > 0 || jobs.length > 0; }, loaded: () => Object.values(B).filter((b) => b.on === 2),
     addSmall(l) { small.push(...l); },
     /* called every frame: a little work each time */
     update(x, z, all) {

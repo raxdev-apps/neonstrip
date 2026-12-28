@@ -91,3 +91,5 @@ body.shop #hud{display:none!important}#shop{position:fixed;inset:0;z-index:12;to
 body.shop #toast{opacity:0}
 
 .pt{display:flex;align-items:baseline;gap:10px;margin:2px 0 4px}.pt b{font:400 46px/1 var(--neon);color:#ff7ad0;text-shadow:0 0 22px rgba(255,60,180,.6)}.pt span{opacity:.75}.sb.pr{grid-template-columns:minmax(0,1.5fr) 1fr auto;gap:9px;font-size:13.5px}.sb.pr em{font-style:normal;opacity:.85;min-width:52px;text-align:right}.pc{font-size:17px;line-height:1.5;font-style:italic}
+/* the drive A/B runs by itself, a touch must not spoil it */
+body.ab #hud button,body.ab #stat{pointer-events:none}
