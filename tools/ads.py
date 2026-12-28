@@ -1,4 +1,4 @@
-"""The adverts on the orb: python3 tools/ads.py <clone of raxdev-apps.github.io>. Writes map/ads.webp, 4 x 2 pictures of 512 x 512."""
+"""The adverts on the orb: python3 tools/ads.py <clone of raxdevlab.com>. Writes map/ads.webp, 4 x 2 pictures of 512 x 512."""
 import sys,base64,cv2,numpy as np
 from playwright.sync_api import sync_playwright
 R=sys.argv[1];b=lambda p,t:f'data:{t};base64,'+base64.b64encode(open(p,'rb').read()).decode()

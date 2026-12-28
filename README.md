@@ -4,7 +4,7 @@
 
 Open-world 3D city game in the browser, on a real map.
 
-https://raxdev-apps.github.io/neonstrip/
+https://raxdevlab.com/neonstrip/
 
 Map data © OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright). Materials: Poly Haven, CC0. People: MakeHuman base mesh and targets, CC0.
 
