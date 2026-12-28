@@ -22,7 +22,7 @@ export function createBlocks(scene, W, S, base, low, ver) {
       if (!all && fresh.length) { for (const m of fresh) m.frustumCulled = true; fresh = []; }
       if (hold && !all) return; /* a jump is on: the page still knows only the old place */
       let n = 0; if (all) while (jobs.length) jobs.shift()(); else if (jobs.length) { jobs.shift()(); return; }
-      while (up.length && (all || n < 0.35e6)) { const [b, d] = up.shift(), q = make(d); if (q) { q.frustumCulled = false; fresh.push(q); scene.add(q); b.got.push(q); if (q.userData.small) small.push(q); if (d.mat !== 'facade') W.hide.push(q); n += q.userData.n; } if (!up.length) done(b); }
+      while (up.length && (all || n < 0.12e6)) { const [b, d] = up.shift(), q = make(d); if (q) { q.frustumCulled = false; fresh.push(q); scene.add(q); b.got.push(q); if (q.userData.small) small.push(q); if (d.mat !== 'facade') W.hide.push(q); n += q.userData.n; } if (!up.length) done(b); }
       if (all) while (jobs.length) jobs.shift()();
       if (!n && drop.length) { const m = drop.shift(); scene.remove(m); m.geometry.dispose(); m.dispose?.(); }
       if (!busy && !up.length && !jobs.length) { let best = null; for (const b of Object.values(B)) { const d = dist(b, x, z); if (b.on === 0 && d < NEAR && !(b.wait > performance.now()) && (!best || d < best.d)) best = { b, d }; else if (b.on === 2 && d > FAR) { off(b); break; } } if (best) start(best.b); }

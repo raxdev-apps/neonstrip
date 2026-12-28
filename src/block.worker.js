@@ -15,12 +15,24 @@ const pack = (m) => {
   const o = { mat: m.material.name, A, ix: g.index ? keep(g.index.array) : null, cast: m.castShadow, rec: m.receiveShadow, ro: m.renderOrder, small: !!m.userData.small, sp: g.boundingSphere };
   if (m.isInstancedMesh) { m.computeBoundingSphere(); o.im = keep(m.instanceMatrix.array); o.n = m.count; o.sp2 = m.boundingSphere; } const s = (q) => ({ x: q.center.x, y: q.center.y, z: q.center.z, r: q.radius }); o.sp = s(o.sp); if (o.sp2) o.sp2 = s(o.sp2); return o;
 };
+/* a big piece is cut in two, again and again, until every part is small enough to travel to the graphics chip within one frame */
+const cut = (o, max = 5.6e5) => {
+  let n = o.ix ? o.ix.byteLength : 0; for (const k in o.A) n += o.A[k][0].byteLength; if (o.im || n <= max) return [o];
+  const P = o.A.position[0], T = (o.ix ? o.ix.length : P.length / 3) / 3, at = (i) => (o.ix ? o.ix[i] : i); if (T < 200) return [o]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const cx = new Float32Array(T), cz = new Float32Array(T);
+  for (let t = 0; t < T; t++) { const a = at(t * 3) * 3, b = at(t * 3 + 1) * 3, c = at(t * 3 + 2) * 3, x = (P[a] + P[b] + P[c]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3; cx[t] = x; cz[t] = z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const C = x1 - x0 > z1 - z0 ? cx : cz, mid = C.slice().sort()[T >> 1], out = [];
+  for (const s of [0, 1]) { const map = new Map(), src = [], ix = []; for (let t = 0; t < T; t++) if (C[t] < mid !== !!s) for (let j = 0; j < 3; j++) { const v = at(t * 3 + j); let q = map.get(v); if (q === undefined) { q = src.length; map.set(v, q); src.push(v); } ix.push(q); } if (!ix.length) return [o];
+    const A = {}; for (const k in o.A) { const [a, z, ...r] = o.A[k], w = a.length / (P.length / 3), b = new a.constructor(src.length * w); for (let i = 0; i < src.length; i++) for (let c = 0; c < w; c++) b[i * w + c] = a[src[i] * w + c]; A[k] = [keep(b), z, ...r]; }
+    const q = A.position[0], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < q.length; i++) { lo[i % 3] = Math.min(lo[i % 3], q[i]); hi[i % 3] = Math.max(hi[i % 3], q[i]); } const m = lo.map((v, i) => (v + hi[i]) / 2); let r = 0; for (let i = 0; i < q.length; i += 3) r = Math.max(r, Math.hypot(q[i] - m[0], q[i + 1] - m[1], q[i + 2] - m[2]));
+    out.push(...cut({ ...o, A, ix: keep(src.length < 65536 ? new Uint16Array(ix) : new Uint32Array(ix)), sp: { x: m[0], y: m[1], z: m[2], r } }, max)); }
+  return out;
+};
 onmessage = async ({ data: { id, base, low } }) => {
   try {
     buf.length = 0; const [D, NET, wb, mini] = await Promise.all([fetch(base + 'block.json').then((r) => { if (!r.ok) throw new Error('block ' + id); return r.json(); }), fetch(base + '../net.json').then((r) => r.json()), fetch(base + 'walk.png').then((r) => r.blob()).then((b) => createImageBitmap(b)), fetch(base + 'mini.webp').then((r) => r.blob()).then((b) => createImageBitmap(b))]);
     const c = new OffscreenCanvas(wb.width, wb.height).getContext('2d', { willReadFrequently: true }); c.drawImage(wb, 0, 0); const px = c.getImageData(0, 0, wb.width, wb.height).data, g = keep(new Uint8Array(wb.width * wb.height)); for (let i = 0; i < g.length; i++) { const v = px[i * 4]; g[i] = v > 220 ? 4 : v > 150 ? 3 : v > 90 ? 2 : v > 30 ? 1 : 0; }
     D.seg = NET; const list = [], scene = { add: (...m) => list.push(...m) }, M = materials({}), gr = createGround(scene, D, M, {}, low, 1); createCity(scene, D, [], M, low, 1); iconic(id, scene, M);
-    const meshes = list.filter((m) => m.isMesh && m.material.name !== 'signal').map(pack).filter(Boolean); if (meshes.some((m) => !m.mat)) throw new Error('material without a name');
+    const meshes = list.filter((m) => m.isMesh && m.material.name !== 'signal').map(pack).filter(Boolean).flatMap((m) => cut(m)); if (meshes.some((m) => !m.mat)) throw new Error('material without a name');
     postMessage({ id, meshes, heads: gr.heads, walk: { g, W: wb.width, H: wb.height }, mini, D: { b: D.b, deck: D.deck, stairs: D.stairs, lifts: D.lifts, trees: D.trees, pn: D.pn, pe: D.pe, bush: D.bush, HB: D.HB } }, [...buf, mini]);
   } catch (e) { postMessage({ id, err: String(e.message || e) }); }
 };
