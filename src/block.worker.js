@@ -12,7 +12,7 @@ const buf = [], keep = (a) => { if (!buf.includes(a.buffer)) buf.push(a.buffer);
 const pack = (m) => {
   const g = weld(m.geometry), A = {}, noUv = /^(conc|metal|dark)$/.test(m.material.name); if (!g.attributes.position.count) return null; if (!g.boundingSphere) g.computeBoundingSphere();
   for (const k in g.attributes) { if (k === 'uv' && noUv) continue; const a = g.attributes[k]; if (k === 'normal') { const n = a.count, o = new Int8Array(n * 4), s = a.array; for (let i = 0; i < n; i++) { o[i * 4] = s[i * 3] * 127; o[i * 4 + 1] = s[i * 3 + 1] * 127; o[i * 4 + 2] = s[i * 3 + 2] * 127; } A[k] = [keep(o), 4, true]; } else if (k === 'color' || k === 'aS' || k === 'aF') { const s = a.array, o = new Uint16Array(s.length); for (let i = 0; i < s.length; i++) o[i] = half(s[i]); A[k] = [keep(o), a.itemSize, false, 1]; } else A[k] = [keep(a.array), a.itemSize, false]; }
-  const o = { mat: m.material.name, A, ix: g.index ? keep(g.index.array) : null, cast: m.castShadow, rec: m.receiveShadow, ro: m.renderOrder, small: !!m.userData.small, sp: g.boundingSphere };
+  const o = { mat: m.material.name, A, ix: g.index ? keep(g.index.array) : null, cast: m.castShadow, rec: m.receiveShadow, ro: m.renderOrder, small: !!m.userData.small, kd: m.userData.kd, sp: g.boundingSphere };
   if (m.isInstancedMesh) { m.computeBoundingSphere(); o.im = keep(m.instanceMatrix.array); o.n = m.count; o.sp2 = m.boundingSphere; } const s = (q) => ({ x: q.center.x, y: q.center.y, z: q.center.z, r: q.radius }); o.sp = s(o.sp); if (o.sp2) o.sp2 = s(o.sp2); return o;
 };
 /* a big piece is cut in two, again and again, until every part is small enough to travel to the graphics chip within one frame */
@@ -33,6 +33,6 @@ onmessage = async ({ data: { id, base, low } }) => {
     const c = new OffscreenCanvas(wb.width, wb.height).getContext('2d', { willReadFrequently: true }); c.drawImage(wb, 0, 0); const px = c.getImageData(0, 0, wb.width, wb.height).data, g = keep(new Uint8Array(wb.width * wb.height)); for (let i = 0; i < g.length; i++) { const v = px[i * 4]; g[i] = v > 220 ? 4 : v > 150 ? 3 : v > 90 ? 2 : v > 30 ? 1 : 0; }
     D.seg = NET; const list = [], scene = { add: (...m) => list.push(...m) }, M = materials({}), gr = createGround(scene, D, M, {}, low, 1); createCity(scene, D, [], M, low, 1); iconic(id, scene, M);
     const meshes = list.filter((m) => m.isMesh && m.material.name !== 'signal').map(pack).filter(Boolean).flatMap((m) => cut(m)); if (meshes.some((m) => !m.mat)) throw new Error('material without a name');
-    postMessage({ id, meshes, heads: gr.heads, walk: { g, W: wb.width, H: wb.height }, mini, D: { b: D.b, deck: D.deck, stairs: D.stairs, lifts: D.lifts, trees: D.trees, pn: D.pn, pe: D.pe, bush: D.bush, HB: D.HB } }, [...buf, mini]);
+    postMessage({ id, meshes, heads: gr.heads, walk: { g, W: wb.width, H: wb.height }, mini, D: { b: D.b, deck: D.deck, stairs: D.stairs, lifts: D.lifts, trees: D.trees, pn: D.pn, pe: D.pe, bush: D.bush, HB: D.HB, piers: D.piers, masts: gr.masts } }, [...buf, mini]);
   } catch (e) { postMessage({ id, err: String(e.message || e) }); }
 };
