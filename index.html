@@ -93,6 +93,7 @@ body.shop #toast{opacity:0}
 .pt{display:flex;align-items:baseline;gap:10px;margin:2px 0 4px}.pt b{font:400 46px/1 var(--neon);color:#ff7ad0;text-shadow:0 0 22px rgba(255,60,180,.6)}.pt span{opacity:.75}.sb.pr{grid-template-columns:minmax(0,1.5fr) 1fr auto;gap:9px;font-size:13.5px}.sb.pr em{font-style:normal;opacity:.85;min-width:52px;text-align:right}.pc{font-size:17px;line-height:1.5;font-style:italic}
 /* the drive A/B runs by itself, a touch must not spoil it */
 body.ab #hud button,body.ab #stat{pointer-events:none}
+#dmg{pointer-events:auto;cursor:pointer;position:absolute;left:calc(34% - 74px);bottom:calc(158px + var(--sb));filter:drop-shadow(0 1px 5px rgba(10,4,20,.8));transition:transform .15s}#dmg[hidden]{display:none}#dmg.hit{transform:scale(1.16)}#dmg svg *{fill:rgba(255,255,255,.18);stroke:#fff;stroke-width:1.1;transition:fill .3s}#dmg .m1{fill:#ffe066cc!important}#dmg .m2{fill:#ff9a2ee0!important}#dmg .m3{fill:#ff3b30ee!important}@media (max-height:480px){#dmg{left:calc(50% - 84px)}}
 </style>
 </head>
 <body>
@@ -103,6 +104,7 @@ body.ab #hud button,body.ab #stat{pointer-events:none}
   <div id="right"><canvas id="mini" width="232" height="232" aria-label="Mapa"></canvas>
     <button class="ib g" data-a="menu" aria-label="Meni"></button><button class="ib g" data-a="map" aria-label="Zemljevid"></button><button class="ib g" data-a="radio" aria-label="Radio"></button><button class="ib g" data-a="hour" aria-label="Čas dneva"></button><button class="ib g" data-a="drone" aria-label="Pogled iz zraka"></button><button class="ib g" data-a="photo" aria-label="Foto način"></button></div>
   <div id="stick"><i></i></div>
+  <div id="dmg" hidden><svg viewBox="0 0 44 84" width="40" height="76"><path data-z="f" d="M10 20Q10 4 22 4T34 20z"/><path data-z="b" d="M10 66H34V74Q34 80 28 80H16Q10 80 10 74z"/><path data-z="l" d="M9 22H16V64H9z"/><path data-z="r" d="M28 22H35V64H28z"/><rect data-z="e" x="17" y="9" width="10" height="9" rx="2"/><path data-z="c" d="M18 28H26V58H18z"/><rect data-z="0" x="3" y="14" width="5" height="13" rx="2"/><rect data-z="1" x="36" y="14" width="5" height="13" rx="2"/><rect data-z="2" x="3" y="58" width="5" height="13" rx="2"/><rect data-z="3" x="36" y="58" width="5" height="13" rx="2"/></svg></div>
   <div id="speedo" hidden><b>0</b><span>mph</span></div>
   <div id="btns"><button id="b-act" class="g" hidden></button><button id="b-run" class="rb g" data-h="run"></button><button id="b-nos" class="rb g" data-h="nos" aria-label="Nitro" hidden></button><button id="b-hand" class="rb g" data-h="hand" aria-label="Ročna zavora" hidden></button><button id="b-brk" class="rb g" data-h="brk" aria-label="Zavora" hidden></button><button id="b-gas" class="rb g" data-h="gas" aria-label="Plin" hidden></button></div>
 </div>
@@ -117,6 +119,6 @@ body.ab #hud button,body.ab #stat{pointer-events:none}
 <section id="title"><div class="tt"><h1><span>Neon</span> <span>Strip</span></h1><p id="t-line"></p>
   <div id="t-go"><div class="who"><button data-w="f"></button><button data-w="m"></button></div><button id="play"></button><button id="now" hidden></button></div><div id="t-load"><div><i></i></div><p id="t-st"><u></u><span></span><b>0 %</b></p></div></div>
   <footer><a href="https://raxdevlab.com/" target="_blank" rel="noopener">by RAXDEV</a><span id="t-osm"></span></footer></section>
-<script>window.NS_V='35ccd8d9'</script><script src="game.js?v=35ccd8d9"></script>
+<script>window.NS_V='15007001'</script><script src="game.js?v=15007001"></script>
 </body>
 </html>

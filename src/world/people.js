@@ -3,7 +3,7 @@
    so hundreds of walkers are two draw calls. Model in metres, facing +z. */
 import * as THREE from 'three';
 import { G, LIGHT, rng, LOD } from './common.js';
-export const ACT = { idle: 0, walk: 1, run: 2, photo: 8, wave: 10, talk: 15, text: 19, hang: 21, dance: 22, ride: 23, clap: 24, play: 25, statue: 26 };
+export const ACT = { idle: 0, walk: 1, run: 2, photo: 8, wave: 10, talk: 15, text: 19, hang: 21, dance: 22, ride: 23, clap: 24, play: 25, statue: 26, startle: 27, dive: 28, rise: 29, angry: 30 };
 const SKIN = [0xeec1a2, 0xdba67f, 0xc48a60, 0xa66f49, 0x74492f, 0x4e3021, 0xd9a032, 0xb9bec6], HAIR = [0x1c130e, 0x38241a, 0x5f4029, 0xa88350, 0x120f10, 0xa3a09c, 0x7a3a1e, 0xd9a032];
 const B = { long: 1, skirt: 2, sleeves: 4, cap: 8, hat: 16, shades: 32, pack: 64, purse: 128, beard: 256, belt: 512 };
 const lin = (a) => a.map((h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }).join(',');
@@ -27,7 +27,7 @@ const VERT = `attribute vec4 aW1,aW2; attribute vec4 aA; attribute vec2 aM; attr
     if(hat&&(F==12.||F==11.)&&pP.y>uF[v*2].y+.035){ pP.xz=mix(vec2(0.,nk.z+.03),pP.xz,F==12.?.96:1.01); pP.y-=.006; }
     if(F==0.&&aM.y==1.&&has(2.)){ float k=1.-smoothstep(hp.y+.03,hp.y+.10,pP.y); pP.xz*=1.-.13*k; }
     vec3 L=vec3(-.02,.03,0.),R=vec3(-.02,.03,0.); float sL=.05,sR=.05,eL=-.16,eR=-.16,oL=.0,oR=.0,ln=0.,hd=0.,hy=0.,hz=0.,tw=0.,sx=0.,wr=0.; float q=.5+.5*sin(t*.13+aPose.w*40.);
-    if(A<.5||A==19.||A==15.||A==8.||A==10.||A==24.||A==25.){ float s=smoothstep(.25,.75,q); sx=.030*(s*2.-1.); L.y=.03+.34*(1.-s); L.x=-.17*(1.-s); L.z=.14*(1.-s); R.y=.03+.34*s; R.x=-.17*s; R.z=.14*s; L.z=-(L.x+L.y)+.10*(1.-s); R.z=-(R.x+R.y)+.10*s; ln=.012*sin(t*.55); hz=.05*sin(t*.14); hy=.50*smoothstep(.2,.9,sin(t*.11+1.))-.45*smoothstep(.3,.95,sin(t*.083+4.)); hd=.05*sin(t*.13); sL+=.05*sin(t*.21); sR-=.05*sin(t*.19); }
+    if(A<.5||A==19.||A==15.||A==8.||A==10.||A==24.||A==25.||A==27.||A==30.){ float s=smoothstep(.25,.75,q); sx=.030*(s*2.-1.); L.y=.03+.34*(1.-s); L.x=-.17*(1.-s); L.z=.14*(1.-s); R.y=.03+.34*s; R.x=-.17*s; R.z=.14*s; L.z=-(L.x+L.y)+.10*(1.-s); R.z=-(R.x+R.y)+.10*s; ln=.012*sin(t*.55); hz=.05*sin(t*.14); hy=.50*smoothstep(.2,.9,sin(t*.11+1.))-.45*smoothstep(.3,.95,sin(t*.083+4.)); hd=.05*sin(t*.13); sL+=.05*sin(t*.21); sR-=.05*sin(t*.19); }
     if(A==1.){ float ru=max(0.,m-.95)*2.; L=leg(w,m); R=leg(w+3.14159,m); L.x+=.13*ru; R.x+=.13*ru; L.y-=.10*ru*bump(w-.75,5.); R.y-=.10*ru*bump(w-3.89,5.); float cs=cos(w); sL=(.40*cs+.02)*m; sR=(-.40*cs+.02)*m; eL=-.18-.20*m*(.5-.5*cs)-ru*1.25; eR=-.18-.20*m*(.5+.5*cs)-ru*1.25; tw=.085*cs*m; sx=.022*sin(w)*m; ln=.035*m+ru*.07; hd=-.02; hy=.10*sin(t*.05+aPose.w*30.); wr=.05; }
     else if(A==2.){ float cs=cos(w+.75),c0=cos(w); L=mix(leg(w,1.2),stride(w),m); R=mix(leg(w+3.14159,1.2),stride(w+3.14159),m); sL=mix(.48*c0,.12+.66*cs,m); sR=mix(-.48*c0,.12-.66*cs,m); eL=mix(-.35,-1.62+.22*cs,m); eR=mix(-.35,-1.62-.22*cs,m); oL=oR=-.05*m; tw=mix(.10*c0,.17*cs,m); sx=.012*sin(w); ln=mix(.04,.15,m); hd=-.10*m; wr=.05; }
     else if(A==8.){ sL=-1.18; sR=-1.18; eL=-1.02; eR=-1.02; oL=-.34; oR=-.34; hd=-.05; hy=0.; ln=-.035; }
@@ -36,6 +36,10 @@ const VERT = `attribute vec4 aW1,aW2; attribute vec4 aA; attribute vec2 aM; attr
     else if(A==19.){ sR=-.52; eR=-1.55; oR=-.24; hd=.40; hy=-.05; }
     else if(A==24.){ /* clapping */ float c=.5+.5*sin(w*2.); sL=sR=-1.02+.05*sin(w); eL=eR=-1.02; oL=oR=-.36+.15*c; hy=.12*sin(t*.2); hd=.04; }
     else if(A==25.){ /* playing the guitar */ sR=-.52+.03*sin(w*4.); eR=-1.18+.16*sin(w*4.); oR=-.34; sL=-.72; eL=-1.02+.05*sin(w*.7); oL=.10; hd=.24+.04*sin(w*2.); hy=.18+.08*sin(w*.5); tw=.05*sin(w); }
+    else if(A==27.){ /* a start: hands come up, the weight goes back, knees give */ sL=mix(sL,-1.32,m); sR=mix(sR,-1.18,m); eL=mix(eL,-1.62,m); eR=mix(eR,-1.75,m); oL=.20*m; oR=.16*m; ln=mix(ln,-.17,m); hd=mix(hd,-.10,m); hy*=1.-m; L=mix(L,vec3(-.34,.62,-.26),m); R=mix(R,vec3(.10,.42,-.42),m); }
+    else if(A==28.){ /* the leap: arms ahead, body long, one leg pulled up; on landing the elbows take it */ float k=1.-m; sL=-2.62+.75*k; sR=-2.75+.85*k; eL=-.12-1.5*k; eR=-.20-1.4*k; oL=oR=.06+.25*k; hd=-.42; L=vec3(.10,.22,.55); R=vec3(-.42*m,.85*m+.1,.50); ln=-.04; }
+    else if(A==29.){ /* flat on the ground (m 0), over hands and knees back to standing (m 1) */ float b=4.*m*(1.-m),k=1.-m; sL=-2.0*k-.95*b-.06; sR=-1.75*k-.85*b-.06; eL=-1.7*k*k-.25; eR=-1.9*k*k-.25; oL=oR=.30*k; hd=-.22*k; hy=.55*k*k; L=vec3(-1.25*b,1.75*b+.04,-.35*b); R=vec3(-.25*b,1.45*b+.18*k,.15*k); ln=.42*b; }
+    else if(A==30.){ /* shouts after the car and shakes a fist */ sR=mix(sR,-2.05+.30*sin(w*7.),m); eR=mix(eR,-1.05-.45*sin(w*7.+.6),m); oR=.10*m; sL=mix(sL,-.55-.15*sin(w*3.),m); eL=mix(eL,-.75,m); oL=.34*m; ln=mix(ln,.09,m); hd=mix(hd,-.06+.05*sin(w*7.),m); hy*=1.-m; }
     else if(A==26.){ /* a statue: one arm to the sky, one on the hip, no breath */ L=vec3(-.30,.42,-.02); R=vec3(-.02,.03,0.); sR=-2.50; eR=-.12; oR=.16; sL=-.10; eL=-1.45; oL=.62; hd=-.22; hy=-.25; }
     else if(A==21.){ float g=.10*sin(t*.35+aPose.w*20.); L=vec3(-1.28+g,1.22-g,.25); R=vec3(-1.18-g,1.06+g,.25); sL=sR=-2.72; eL=eR=-.30; oL=oR=-.10; hd=.16; hy=.25*sin(t*.12); }
     else if(A==23.){ /* on a motorbike: seat, knees at the tank, hands on the bars */ L=vec3(-1.38,1.95,-.40); R=L; sL=sR=-1.42; eL=eR=-.46; oL=oR=.20; ln=.52; hd=-.38; }

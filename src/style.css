@@ -93,3 +93,5 @@ body.shop #toast{opacity:0}
 .pt{display:flex;align-items:baseline;gap:10px;margin:2px 0 4px}.pt b{font:400 46px/1 var(--neon);color:#ff7ad0;text-shadow:0 0 22px rgba(255,60,180,.6)}.pt span{opacity:.75}.sb.pr{grid-template-columns:minmax(0,1.5fr) 1fr auto;gap:9px;font-size:13.5px}.sb.pr em{font-style:normal;opacity:.85;min-width:52px;text-align:right}.pc{font-size:17px;line-height:1.5;font-style:italic}
 /* the drive A/B runs by itself, a touch must not spoil it */
 body.ab #hud button,body.ab #stat{pointer-events:none}
+
+#dmg{pointer-events:auto;cursor:pointer;position:absolute;left:calc(34% - 74px);bottom:calc(158px + var(--sb));filter:drop-shadow(0 1px 5px rgba(10,4,20,.8));transition:transform .15s}#dmg[hidden]{display:none}#dmg.hit{transform:scale(1.16)}#dmg svg *{fill:rgba(255,255,255,.18);stroke:#fff;stroke-width:1.1;transition:fill .3s}#dmg .m1{fill:#ffe066cc!important}#dmg .m2{fill:#ff9a2ee0!important}#dmg .m3{fill:#ff3b30ee!important}@media (max-height:480px){#dmg{left:calc(50% - 84px)}}
