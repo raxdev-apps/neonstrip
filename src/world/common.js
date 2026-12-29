@@ -62,3 +62,6 @@ export function tidy(o) {
   if (!m.isShaderMaterial) { const key = inst + (m.isMeshBasicMaterial || !o.receiveShadow ? '' : 'R'), w = ways.get(m) || ways.set(m, { first: key }).get(m); if (key !== w.first) { if (!w[key]) { const c = m.clone(); c.name = m.name; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.forceSinglePass = m.forceSinglePass; ways.set(c, { first: key }); w[key] = c; } o.material = m = w[key]; } }
   if (inst && o.castShadow && !o.customDepthMaterial && !m.alphaTest && !m.alphaMap && !m.alphaToCoverage) o.customDepthMaterial = depths[inst] ||= new THREE.MeshDepthMaterial();
 }
+
+/* fronts of the car showrooms: x, z of the door, half the width. No cloth awnings there */
+export const SHOW_AT = [[-34.2, 405, 13.5], [-30.6, 847.3, 15], [29.6, -490, 14]];
