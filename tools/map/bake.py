@@ -229,6 +229,8 @@ if BL=='w1': # walls of the bridge over the freeway; the roads below end at them
 cv2.imwrite(OUT+'/walk.png',grid)
 
 # ---------------------------------------------------------------- trees and street furniture
+# palms that would hide the great sign (src/world/sign.js)
+SIGNGAP=[(15.7,3461.4),(25.0,3461.1),(22.2,3474.0),(12.2,3470.8),(14.4,3444.3)]
 TR=[] # x z kind(0 fan palm 1 date palm 2 cypress 3 round) size
 solP=lru_cache(None)(lambda r:prep(solid.buffer(r))); roadP=prep(road.buffer(.3)); lakeP=prep(LAKE.buffer(.6)); areaP=prep(AREA); deckP=prep(deck.buffer(1)); SR=unary_union([solid,road])
 free=lambda x,y,r=.8:areaP.contains(Point(x,y)) and not roadP.contains(Point(x,y)) and not solP(r).contains(Point(x,y)) and not lakeP.contains(Point(x,y)) and not deckP.contains(Point(x,y))
@@ -385,7 +387,7 @@ fill(deck,(150,150,170),mm,ms); cv2.imwrite(OUT+'/mini.webp',mm,[cv2.IMWRITE_WEB
 fount=[[round(N[n][0],1),round(-N[n][1],1)] for n,t in NT.items() if t.get('amenity')=='fountain' and LAKE.contains(Point(N[n]))]
 D=dict(b=[X0,-Y1,X1,-Y0],road=tri(road),curb=[ring(r) for p in polys(road) for r in [p.exterior,*p.interiors]],walk=tri(walk),beds=tri(beds),bedr=[ring(r) for p in polys(beds) for r in [p.exterior]],lake=tri(LAKE),laker=ring(LAKE.exterior),
   pools=[dict(t=tri(g.simplify(.08)),r=ring(g.simplify(.08).exterior)) for _,g in pools],mark=[c for m in MK for c in m],deck=tri(deck),deckr=[ring(r) for p in polys(deck) for r in [p.exterior,*p.interiors]],rail=rail,stairs=[[round(float(c),2) for c in s] for s in stairs],lifts=lifts,piers=piers,
-  b_=[],trees=[c for t in TR for c in t],lamps=[c for t in LP for c in t],boll=[c for t in BO for c in t],seg=seg,sig=sigs,pn=pnodes,pe=PE,jets=fount,HB=HB)
+  b_=[],trees=[c for t in TR if not any(abs(t[0]-x)<.12 and abs(t[1]-z)<.12 for x,z in SIGNGAP) for c in t],lamps=[c for t in LP for c in t],boll=[c for t in BO for c in t],seg=seg,sig=sigs,pn=pnodes,pe=PE,jets=fount,HB=HB)
 for b in sorted(B,key=lambda b:-b['g'].area):
     for p in polys(b['g']): D['b_'].append(dict(i=b['id'],s=b['s'],h=round(b['h'],1),b=round(b['b'],1),k=b['k'],r=[ring(p.exterior)]+[ring(r) for r in p.interiors],t=tri(p)['i']))
 if BL: # low planting is scattered here, the game only draws it
