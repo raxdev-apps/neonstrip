@@ -43,6 +43,7 @@ export function createLake(scene, D, T, sky, LY) {
   const cur = new Float32Array(N), TI = [new THREE.Color(1, 0.84, 0.6), new THREE.Color(1, 0.62, 0.8), new THREE.Color(0.62, 0.8, 1), new THREE.Color(1, 0.95, 0.88)];
   return {
     mesh: m, eye, U, jets: jm, mist, MU,
+    /* the jets of one moment, for the handover from the film of the landing */ save: () => Array.from(aH.array, (v) => Math.round(v * 100) / 100), load(a, s, beat) { if (a.length !== aH.array.length) return; JU.uTint.value.copy(TI[Math.floor(s / beat / 16) % 4]); G.uShow.value = MU.uP.value = clamp(Math.max(...a) / 30); aH.array.set(a); for (let i = 0; i < N; i++) cur[i] = a[i * 4]; },
     /* s: seconds into the show or -1; beat length in seconds comes from the music */
     update(dt, s, beat, level) {
       const on = s >= 0, b = s / beat, bar = b / 4, sec = Math.floor(bar / 4) % 8, ph = b % 1, hit = Math.exp(-ph * 3.2), slow = Math.sin(b * 0.7854); let mx = 0;
