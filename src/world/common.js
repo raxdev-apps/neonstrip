@@ -21,6 +21,7 @@ export function lit(m, o = {}) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.rough || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.metal || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.normal || ''))
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (o.mirror || ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.ground ? 'diffuseColor.rgb*=contact(vWp);' : '') + ` totalEmissiveRadiance+=diffuseColor.rgb*cityGlow(vWp)*uNight*${(o.glow ?? 1).toFixed(2)}*exp(-max(vWp.y,0.)*.045);\n` + (o.emit || ''));
   };
   return m;
