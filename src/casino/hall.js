@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, Bag, canvasTex } from '../world/common.js';
 import { look, ACT } from '../world/people.js';
+import { symbol } from './symbols.js';
 export const O = 5000;
 export function panels(S) {
   /* rosewood on everything brown, damask on the walls, from the same real materials as the facades */
@@ -24,6 +25,24 @@ export function tables(K, RO, BJ) {
       glos.box(x + 1.05, 0.96, z - 0.12, 0.26, 0.12, 0.34, 0.2, [0.06, 0.06, 0.07]); for (let i = 0; i < 6; i++) chip(x - 0.5 + i * 0.1, 0.96, z - 0.22, 9 - i, CH[i % 4]); for (let i = 0; i < 3; i++) for (const q of [0, 1]) glos.box(x - 0.8 + i * 0.75 + q * 0.09, 0.957 + q * 0.002, z + 0.62 + (i === 1 ? 0.2 : 0), 0.13, 0.003, 0.19, 0.1 * q, [0.95, 0.94, 0.9]); for (const i of [-1, 0, 1]) { const sx = x + i * 1.25, sz = z + 1.95 - Math.abs(i) * 0.45; glos.geo(new THREE.CylinderGeometry(0.21, 0.19, 0.1, 16).translate(sx, 0.72, sz), [0.42, 0.1, 0.13]); au.geo(new THREE.CylinderGeometry(0.035, 0.18, 0.68, 8).translate(sx, 0.34, sz), W); }
       people.push([x, z - 0.95, 0, vest(x > 12 && x < 15 ? 1 : 6, 0.2 + x * 0.03), ACT.idle]); spots.push({ k: 'blackjack', x, z: z + 2.3, r: 1.9 }); } add(B, m); }
   return { people, vest, chip, CH };
+}
+/* slot machines: one shape many times; at = [x, z, the way it faces] */
+export function slots({ scene, at, spots, shiny, T }) {
+  const sq = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  /* cabinet: gilt frame, slanted desk, reel window and a tall lit screen above */
+  const mb = new Bag(), ms = new Bag(), gilt = [0.72, 0.47, 0.18], blk = [0.05, 0.045, 0.06]; mb.box(0, 0.38, 0, 0.92, 0.72, 0.8, 0, blk); { const g = new THREE.BoxGeometry(0.94, 0.09, 0.5); g.rotateX(0.28).translate(0, 1.16, 0.36); mb.geo(g, gilt); for (let i = 0; i < 5; i++) mb.geo(new THREE.BoxGeometry(0.1, 0.03, 0.08).rotateX(0.28).translate(-0.3 + i * 0.15, 1.2, 0.42), i === 3 ? [0.9, 0.3, 0.12] : [0.85, 0.85, 0.8]); } mb.box(0, 1.08, -0.1, 0.92, 1.92, 0.5, 0, blk);
+  for (const s of [-1, 1]) mb.box(s * 0.465, 1.1, 0.13, 0.055, 1.9, 0.09, 0, gilt); for (const y of [1.2, 2.0, 2.98]) mb.box(0, y, 0.14, 0.98, 0.05, 0.09, 0, gilt);
+  mb.geo(new THREE.CylinderGeometry(0.22, 0.22, 0.1, 18).translate(0, 0.68, 1.0), [0.10, 0.07, 0.08]); mb.geo(new THREE.CylinderGeometry(0.21, 0.19, 0.5, 14, 1, true, 2.2, 1.9).translate(0, 1.0, 1.02), [0.13, 0.08, 0.09]); mb.geo(new THREE.CylinderGeometry(0.04, 0.05, 0.64, 8).translate(0, 0.33, 1.0), [0.7, 0.7, 0.72]); mb.geo(new THREE.CylinderGeometry(0.22, 0.25, 0.03, 18).translate(0, 0.02, 1.0), [0.6, 0.6, 0.62]);
+  ms.quad([-0.42, 1.25, 0.165], [0.42, 1.25, 0.165], [0.42, 1.99, 0.165], [-0.42, 1.99, 0.165], [0, 0, 1], sq); ms.quad([-0.42, 2.05, 0.165], [0.42, 2.05, 0.165], [0.42, 2.97, 0.165], [-0.42, 2.97, 0.165], [0, 0, 1], sq.map(([u, v]) => [u, v + 2])); for (const s of [-1, 1]) ms.quad([s * 0.5 - 0.012, 1.1, 0.19], [s * 0.5 + 0.012, 1.1, 0.19], [s * 0.5 + 0.012, 3.0, 0.19], [s * 0.5 - 0.012, 3.0, 0.19], [0, 0, 1], sq.map(([u, v]) => [u, v + 4]));
+  const inst = (g, m) => { const q = new THREE.InstancedMesh(g, m, at.length), M = new THREE.Matrix4(); at.forEach(([x, z, h], i) => q.setMatrixAt(i, M.makeRotationY(h).setPosition(O + x, 0, O + z))); q.computeBoundingSphere(); scene.add(q); return q; };
+  const atlas = canvasTex(768, 128, (g) => { for (let k = 0; k < 6; k++) { g.save(); g.translate(k * 128 + 64, 64); symbol(g, k, 104); g.restore(); } });
+  inst(mb.build(), shiny); inst(ms.build(), new THREE.ShaderMaterial({ uniforms: { t: { value: atlas }, T }, vertexShader: 'varying vec2 u; varying float s; void main(){ u=uv; s=fract(instanceMatrix[3].x*.731+instanceMatrix[3].z*.377); gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 u; varying float s; uniform sampler2D t; uniform float T; float h(float p){ return fract(sin(p*127.1)*43758.5); }
+    void main(){ vec3 c; vec3 a=.5+.5*cos(6.283*(s*3.+vec3(0.,.33,.62))); if(u.y>3.5){ c=a*(1.3+.9*step(.5,fract(u.y*6.-T*1.5+s))); } else if(u.y>1.5){ vec2 q=vec2(u.x,u.y-2.),p=q-vec2(.5,.62); float an=atan(p.y,p.x),d=length(p*vec2(1.,1.1)); c=mix(a*.18,a*.75,step(.5,fract(an*2.546+T*.12+s*4.))*smoothstep(.75,.1,d)); float k=floor(s*6.); vec2 e=(p/.42)+.5; if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){ vec4 z=texture2D(t,vec2((k+e.x*.98+.01)/6.,e.y)); c=mix(c,z.rgb*1.15,z.a); } if(q.y<.27&&q.y>.07&&abs(q.x-.5)<.42){ c=vec3(.03,.01,.03); vec2 g=vec2((q.x-.08)*8.3,(q.y-.07)/.2),f=fract(g); float n=floor(h(floor(g.x)+floor(T*(g.x>6.?3.:.2))+s*31.)*10.); float seg=step(.22,f.x)*step(f.x,.82)*step(.18,g.y)*step(g.y,.84); float hole=step(.40,f.x)*step(f.x,.64)*step(.34,g.y)*step(g.y,.68)*step(.5,h(n+3.)); c+=mix(vec3(1.9,.35,.15),vec3(.4,1.7,.3),step(.5,h(n)))*seg*(1.-hole); } } else {
+      vec2 g=vec2(u.x*3.,u.y); float r=floor(g.x); vec2 f=vec2(fract(g.x),0.); float cyc=T*.16+s*9.,ph=fract(cyc),n=floor(cyc); float run=smoothstep(.12+r*.1,.10+r*.1,ph)*7.; float y=u.y*3.+run*fract(ph*9.); f.y=fract(y); float k=floor(h(floor(y)+r*7.+n*13.+s*50.)*6.); vec4 q=texture2D(t,vec2((k+clamp((f.x-.5)*1.05+.5,.02,.98))/6.,f.y)); c=mix(mix(vec3(.95,.92,.86),a,.12),q.rgb,q.a); c*=.55+.45*sin(u.y*3.1416); c*=smoothstep(.0,.04,f.x)*smoothstep(1.,.96,f.x); float l=smoothstep(.012,.0,abs(u.y-.5)); c=mix(c,vec3(1.6,.4,.3),l*.7); }
+      gl_FragColor=vec4(c*c*1.25,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` })); at.forEach(([x, z, h]) => spots.push({ k: 'slot', x: x + Math.sin(h) * 1.35, z: z + Math.cos(h) * 1.35, r: 0.95 }));
 }
 export function run({ scene, spots, people, gs, path, walkers, solid, HX, HZ, P, T, top, stage = null, tick = null, extra = null }) {
   const taken = gs.map((g) => [g[0], g[1]]), free = spots.filter((s) => (s.k !== 'slot' && s.k !== 'old') || !taken.some((t) => Math.hypot(t[0] - s.x, t[1] - s.z) < 0.75)), all = [...people, ...gs];
