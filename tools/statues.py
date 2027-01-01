@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""The marble of the house Imperator: python3 tools/statues.py [name ...]. Sculpts our own figures out of round shapes (a distance field), turns them into a fine skin, thins it out and bakes the shade of the folds. Writes map/marble.bin:
+uint32 number of figures; per figure: uint32 corners, uint32 triangles, float32 x0 y0 z0 dx dy dz; then per figure: int16 x y z ao (xyz over the box, ao 0..32767), int8 nx ny nz 0, uint16 triangles (padded to 4 bytes).
+Figures in order: fortuna, emperor, bust, seahorse, horse, and three light ones for outside: horse2, emperor2, seahorse2, fortuna2. Needs numpy, scikit-image, fast_simplification."""
+import sys,numpy as np
+from skimage.measure import marching_cubes
+import fast_simplification
+V=lambda *a:np.array(a,np.float32)
+def smin(a,b,k): h=np.clip(.5+.5*(b-a)/k,0,1); return b+(a-b)*h-k*h*(1-h)
+def smax(a,b,k): return -smin(-a,-b,k)
+def ln(p): return np.sqrt((p*p).sum(-1))
+def sph(p,c,r): return ln(p-V(*c))-r
+def rot(ax,ay,az):
+    cx,sx,cy,sy,cz,sz=np.cos(ax),np.sin(ax),np.cos(ay),np.sin(ay),np.cos(az),np.sin(az)
+    return (np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])@np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]])@np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]])).astype(np.float32)
+def ell(p,c,r,R=None):
+    q=p-V(*c)
+    if R is not None: q=q@R
+    r=V(*r); k0=ln(q/r); k1=ln(q/(r*r)); return k0*(k0-1)/np.maximum(k1,1e-6)
+def cone(p,a,b,ra,rb):
+    a=V(*a);b=V(*b);d=b-a;h=np.clip(((p-a)@d)/(d@d),0,1); return ln(p-a-h[...,None]*d)-(ra+(rb-ra)*h)
+def chain(p,P,R,k=.02):
+    o=None
+    for i in range(len(P)-1):
+        c=cone(p,P[i],P[i+1],R[i],R[i+1]); o=c if o is None else smin(o,c,k)
+    return o
+def box(p,c,h,r=.0,R=None):
+    q=p-V(*c)
+    if R is not None: q=q@R
+    q=np.abs(q)-V(*h)+r; return ln(np.maximum(q,0))+np.minimum(q.max(-1),0)-r
+def face(p,c,s=1,hair=1,turn=0,beard=0):
+    """a head of classical build, looking to +z"""
+    R=rot(0,turn,0);q=(p-V(*c))@R/s;X,Y,Z=q[...,0],q[...,1],q[...,2];A=np.abs(X);m=np.stack([A,Y,Z],-1)
+    d=ell(q,(0,.03,-.01),(.078,.098,.096)); d=smin(d,ell(q,(0,-.045,.022),(.056,.075,.066)),.03); d=smin(d,ell(q,(0,-.098,.056),(.022,.017,.018)),.022)
+    d=smin(d,cone(m,(.016,.032,.078),(.056,.030,.055),.010,.010),.018)             # brow
+    d=smax(d,-ell(m,(.032,.011,.090),(.020,.012,.017)),.010); d=smin(d,ell(m,(.031,.010,.0665),(.0135,.0115,.013)),.002); d=smin(d,cone(m,(.018,.0185,.0775),(.046,.0165,.068),.0032,.0032),.002); d=smin(d,cone(m,(.019,.0015,.0765),(.044,.003,.068),.0026,.0026),.002)  # eyes
+    d=smin(d,cone(q,(0,.030,.084),(0,-.022,.104),.0075,.0125),.010); d=smin(d,ell(m,(.011,-.026,.093),(.009,.007,.010)),.006)
+    d=smin(d,ell(q,(0,-.060,.074),(.026,.020,.016)),.014); d=smin(d,ell(m,(.007,-.0535,.0885),(.014,.0048,.006)),.003); d=smin(d,ell(q,(0,-.0655,.0875),(.015,.0055,.006)),.003); d=smax(d,-ell(q,(0,-.0592,.0945),(.021,.0016,.006)),.002); d=smin(d,ell(m,(.045,-.030,.048),(.024,.024,.026)),.03)
+    d=smin(d,ell(m,(.080,.002,-.008),(.010,.030,.018)),.006)
+    w=.006*np.sin(Y*95+X*40*np.sin(Z*30)+Z*60)+.004*np.sin(X*120+Z*80)
+    if hair==1: # parted, drawn back into a knot
+        h=ell(q,(0,.052,-.022),(.094,.096,.104))+w; h=smax(h,(Z*.9+Y*-.55-.030)+.10*A,.012); d=smin(d,h,.006); d=smin(d,ell(q,(0,.040,-.135),(.046,.044,.045))+w,.015); d=smin(d,ell(q,(0,.125,-.02),(.034,.030,.034))+w*.7,.02)
+        t=np.abs(Z*.35-(Y-.092))-.010; d=np.minimum(d,smax(ell(q,(0,.05,-.018),(.104,.108,.112)),t,.004))
+    if hair==2: # short locks and a wreath
+        h=ell(q,(0,.050,-.018),(.088,.094,.102))+w*1.2; h=smax(h,(Z*.9+Y*-.75-.014),.010); d=smin(d,h,.005)
+        for i in range(26):
+            a=(i+.5)/26*5.5+.39-3.14; y=.072+.014*np.cos(a); c=(np.sin(a+3.14)*.094,y,-np.cos(a+3.14)*-.100-.014); d=np.minimum(d,ell(q,c,(.011,.030,.019),rot(0,a,.5*(1 if i%2 else -1))))
+    if beard: d=smin(d,ell(q,(0,-.085,.045),(.058,.055,.045))+w*1.3,.02)
+    return d*s
+def wing(p,root,s):
+    """three rows of feathers that fan out from a lifted arm; s = side"""
+    A=[np.array(q,np.float32) for q in ((0,0,0),(s*.17,.24,-.05),(s*.37,.44,-.08),(s*.47,.50,-.09))]; o=None
+    at=lambda t:(A[3]*(1-t*3)+A[2]*t*3) if t<1/3 else (A[2]*(2-t*3)+A[1]*(t*3-1)) if t<2/3 else (A[1]*(3-t*3)+A[0]*(t*3-2))
+    for row,(n,L,w,z) in enumerate([(13,.72,.050,-.035),(12,.46,.046,-.012),(10,.24,.042,.010)]):
+        for i in range(n):
+            t=i/(n-1); a=1.32-2.55*t**.85; l=L*(1-.38*t); b=at(t)+V(*root); dx,dy=s*np.cos(a),np.sin(a); R=rot(0,0,np.arctan2(dy,dx))@rot(.35*s,0,0); e=(b[0]+dx*l*.5,b[1]+dy*l*.5,b[2]+z-.10*t)
+            c=ell(p,e,(l*.56,w*(1-.2*t),.013),R); q=(p-V(*e))@R; c=c+.004*np.exp(-(q[...,1]/.006)**2); o=c if o is None else smin(o,c,.006)
+    return smin(o,chain(p,[a+V(*root) for a in A],[.07,.062,.050,.030],.03),.025)
+def fortuna(p):
+    X,Y,Z=p[...,0],p[...,1],p[...,2]
+    # torso under a thin dress, weight on the right leg
+    d=ell(p,(.01,1.30,0),(.155,.20,.108)); d=smin(d,ell(p,(0,1.10,0),(.118,.16,.092)),.06); d=smin(d,ell(p,(-.015,.93,-.005),(.172,.15,.128)),.08)
+    for s in(-1,1): d=smin(d,ell(p,(s*.072,1.335,.088),(.062,.064,.060)),.025); d=smin(d,sph(p,(s*.165,1.435,-.005),.058),.05)
+    d=smin(d,cone(p,(0,1.42,-.005),(.01,1.575,.012),.056,.047),.04)
+    # skirt: two thighs under cloth, folds running down, wind from the front
+    sk=cone(p,(-.085,.90,.0),(-.10,.08,-.02),.125,.150); sk=smin(sk,cone(p,(.085,.90,.02),(.12,.52,.12),.118,.098),.10); sk=smin(sk,cone(p,(.12,.52,.12),(.11,.06,-.01),.098,.150),.10); sk=smin(sk,cone(p,(0,.80,-.06),(.03,.06,-.20),.12,.19),.16)
+    a=np.arctan2(X,Z+.05); g=np.clip((1.0-Y)/.9,0,1); f=np.sin(a*15+Y*3+1.4*np.sin(Y*3.1+a*2)); f2=np.sin(a*31-Y*5+f); k=np.clip(1-np.exp(-((X-.11)**2+(Y-.56)**2)*26)*.95,0,1)*np.clip(1.15-np.exp(-((X-.09)**2+(Y-.78)**2)*20)*.9,0,1); d=smin(d,sk-(.024*f+.007*f2)*g*k,.05)
+    d=smax(d,-(Y-.015),.01)
+    cr=np.exp(-((Y-1.18)/.16)**2); d=d-.006*np.sin(Y*130+X*30*np.sin(X*9))*np.exp(-((Y-1.02)/.07)**2)-.006*np.sin(a*26+Y*12)*cr
+    d=np.minimum(d,smax(np.abs(Y-1.145-.01*np.cos(a))-.012,ell(p,(0,1.14,0),(.140,.20,.114)),.006))    # girdle
+    # mantle: a thick roll across the hips, over the left arm and blown behind
+    t=np.linspace(0,1,9); M=[(-.19+.40*q,.90+.10*np.sin(q*3)+.13*q,.10*np.sin(q*3.14)+.07) for q in t]; d=smin(d,chain(p,M,[.045]*9,.03)-.010*np.sin((X*.8+Y)*95+Z*40),.02)
+    M=[(.21,1.02,.02),(.30,.86,-.05),(.33,.60,-.14),(.31,.34,-.20),(.36,.12,-.26)]; d=smin(d,chain(p,M,[.05,.06,.055,.07,.03],.05)-.014*np.sin(X*75+Z*55+Y*7),.03)
+    M=[(-.18,1.42,-.07),(-.10,1.20,-.17),(-.16,.85,-.24),(-.10,.45,-.30),(-.20,.12,-.34)]; d=smin(d,chain(p,M,[.05,.10,.13,.15,.05],.08)-.018*np.sin(X*60+Y*6),.05)
+    # right arm lifted with a coin, left arm round the horn of plenty
+    arm=chain(p,[(-.170,1.435,0),(-.335,1.55,.07),(-.350,1.80,.15)],[.050,.041,.027],.02); arm=smin(arm,ell(p,(-.352,1.855,.165),(.026,.044,.018)),.015)
+    for i in range(4): arm=smin(arm,cone(p,(-.368+.011*i,1.885,.168),(-.376+.016*i,1.935+.006*(i%3),.172),.0085,.0065),.006)
+    arm=smin(arm,cone(p,(-.332,1.85,.172),(-.310,1.895,.185),.009,.007),.006); d=smin(d,arm,.02); q=(p-V(-.352,1.985,.185))@rot(1.35,0,.2); d=np.minimum(d,np.maximum(np.hypot(q[...,0],q[...,2])-.068,np.abs(q[...,1])-.010)); d=np.minimum(d,np.maximum(np.abs(np.hypot(q[...,0],q[...,2])-.060)-.006,np.abs(q[...,1])-.015))
+    arm=chain(p,[(.170,1.435,0),(.262,1.20,-.01),(.200,1.13,.185)],[.050,.042,.028],.02); arm=smin(arm,ell(p,(.180,1.135,.215),(.032,.022,.034)),.015); d=smin(d,arm,.02)
+    H=[(.10,.93,.215),(.17,1.00,.235),(.235,1.15,.215),(.275,1.34,.175),(.305,1.52,.150)]; h=chain(p,H,[.012,.032,.056,.080,.105],.03); h=h-.005*np.sin((Y*.9+X*.5)*120); d=np.minimum(d,h)
+    rs=np.random.RandomState(4)
+    for i in range(24):
+        u=rs.rand()*6.28;v=rs.rand()**.6*.105; d=np.minimum(d,sph(p,(.315+np.cos(u)*v,1.60+rs.rand()*.10*(1-v/.11),.147+np.sin(u)*v),.026+rs.rand()*.016))
+    for i in range(7): a_=i*.9; d=np.minimum(d,ell(p,(.315+np.cos(a_)*.115,1.57,.147+np.sin(a_)*.115),(.018,.050,.030),rot(0,-a_,-.7*np.cos(a_))))
+    d=smin(d,wing(p,(-.06,1.36,-.11),-1),.02); d=smin(d,wing(p,(.06,1.36,-.11),1),.02)
+    for s,x,z in((-1,-.10,.14),(1,.13,.17)): d=smin(d,ell(p,(x,.030,z),(.042,.030,.085)),.02)
+    # she stands on the globe with a belt of stars
+    gl=sph(p,(0,-.40,0),.42); gl=np.minimum(gl,smax(np.abs(p@V(.35,.92,.17)+.37)-.045,sph(p,(0,-.40,0),.435),.01))
+    for i in range(14):
+        a_=i/14*6.283; n=V(.35,.92,.17);n/=np.sqrt(n@n);u=np.cross(n,V(0,0,1));u/=np.sqrt(u@u);v=np.cross(n,u);c=V(0,-.40,0)+(u*np.cos(a_)+v*np.sin(a_))*.433; gl=np.minimum(gl,sph(p,c,.018))
+    return np.minimum(smax(d,-sph(p,(0,-.40,0),.40),.01),gl)
+def emperor(p,cut=0):
+    X,Y,Z=p[...,0],p[...,1],p[...,2];a=np.arctan2(X,Z)
+    d=ell(p,(0,1.33,0),(.195,.205,.130)); d=smin(d,ell(p,(0,1.12,0),(.152,.17,.112)),.07); d=smin(d,ell(p,(0,.99,0),(.168,.11,.120)),.05)
+    for s in(-1,1): d=smin(d,ell(p,(s*.082,1.375,.085),(.085,.062,.052)),.018); d=smin(d,sph(p,(s*.215,1.455,-.005),.078),.05)
+    for y in(1.20,1.135,1.07):
+        for s in(-1,1): d=smin(d,ell(p,(s*.038,y,.098),(.036,.028,.022)),.010)
+    for s in(-1,1): d=smin(d,cone(p,(s*.13,1.24,.07),(s*.06,1.02,.105),.018,.012),.02)
+    d=np.minimum(d,smax(np.abs(Y-.985+.02*np.cos(a))-.016,ell(p,(0,.98,0),(.188,.2,.138)),.006)); d=np.minimum(d,ell(p,(0,1.30,.128),(.030,.034,.014)))   # belt, a sun on the breast
+    for i in range(12): b=i/12*6.283; d=np.minimum(d,cone(p,(0,1.30,.133),(np.cos(b)*.052,1.30+np.sin(b)*.052,.128),.006,.003))
+    d=smin(d,cone(p,(0,1.45,-.005),(0,1.585,.01),.068,.060),.04)
+    for s in(-1,1):   # leather strips at the shoulders
+        for i in range(7):
+            b=-1.2+i*.4; d=np.minimum(d,box(p,(s*(.285+.0*i),1.375,.075*np.sin(b)*1.15-.005),(.010,.075,.021),.006,rot(0,0,s*.28)))
+    # strips of the skirt in two rows, tunic below
+    sk=cone(p,(0,.95,0),(0,.60,0),.165,.215); sk=smax(smax(sk,-(Y-.60),.01),Y-.98,.01); d=smin(d,sk-.014*np.sin(a*17)*np.clip((.95-Y)*4,0,1),.02)
+    for row,(n,y0,y1,r0,r1) in enumerate([(20,.97,.80,.178,.205),(20,.95,.67,.172,.222)]):
+        for i in range(n):
+            b=(i+row*.5)/n*6.283; u=V(np.sin(b),0,np.cos(b)*.82); m=(y0+y1)/2; r=(r0+r1)/2+.006*(1-row); c=(u[0]*r,m,u[2]*r); d=np.minimum(d,box(p,c,(.024,(y0-y1)/2,.008),.006,rot(0,b,0)@rot((r1-r0)/(y0-y1)*-1,0,0)))
+    # legs: standing right, left set back; boots
+    d=smin(d,chain(p,[(-.095,.75,.01),(-.105,.48,.035),(-.108,.42,.03),(-.115,.30,-.0),(-.115,.09,.0)],[.088,.062,.056,.062,.036],.03),.02); d=smin(d,chain(p,[(.095,.75,.0),(.135,.49,.05),(.14,.43,.035),(.155,.30,-.07),(.16,.10,-.13)],[.088,.062,.056,.061,.036],.03),.02)
+    for x,z,t,h in((-.118,.035,-.15,.03),(.165,-.085,.35,.045)): R=rot(.16 if x>0 else 0,t,0); d=smin(d,ell(p,(x,h,z+.02),(.044,.036,.115),R),.03); 
+    for x,z,y in((-.115,0,.30),(.155,-.07,.30)): d=np.minimum(d,smax(np.abs(Y-y-.02)-.016,ln(p[...,[0,2]]-V(x,z))-.070,.008))
+    d=np.minimum(d,chain(p,[(-.26,.0,-.10),(-.25,.35,-.10),(-.22,.62,-.08)],[.085,.070,.055],.05)-.006*np.sin(Y*60+a*6))   # the trunk every marble needs
+    # right arm lifted to greet, left arm with the staff and the cloak
+    arm=chain(p,[(-.215,1.455,0),(-.420,1.50,.10),(-.545,1.70,.25)],[.066,.050,.033],.02); arm=smin(arm,ell(p,(-.570,1.755,.287),(.030,.046,.022),rot(.3,0,.25)),.015)
+    for i in range(4): arm=smin(arm,cone(p,(-.592+.014*i,1.785,.305),(-.606+.019*i,1.845+.008*(i%3),.325),.0105,.008),.006)
+    arm=smin(arm,cone(p,(-.548,1.752,.30),(-.520,1.795,.325),.011,.009),.006); d=smin(d,arm,.02)
+    arm=chain(p,[(.215,1.455,0),(.325,1.20,-.01),(.335,1.10,.20)],[.066,.052,.034],.02); arm=smin(arm,sph(p,(.335,1.10,.245),.040),.015); d=smin(d,arm,.02); d=np.minimum(d,cone(p,(.335,.03,.25),(.335,1.80,.25),.0135,.0135)); d=np.minimum(d,sph(p,(.335,1.83,.25),.036)); d=np.minimum(d,ell(p,(.335,1.90,.25),(.018,.05,.018)))
+    f=.014*np.sin((X*.7+Y*.35-Z*.5)*85); M=[(-.19,1.50,.03),(-.06,1.46,.11),(.10,1.49,.10),(.22,1.53,.02)]; d=smin(d,chain(p,M,[.035,.040,.045,.060],.03)-f*.8,.015); d=np.minimum(d,ell(p,(-.17,1.475,.085),(.030,.030,.014)))
+    M=[(.20,1.50,-.07),(.10,1.30,-.16),(.10,.90,-.21),(.12,.50,-.25),(.15,.22,-.27)]; c=chain(p,M,[.07,.13,.16,.19,.16],.08); c=smin(c,chain(p,[(-.12,1.47,-.08),(-.06,1.1,-.17),(-.04,.6,-.22),(-.03,.25,-.25)],[.05,.11,.14,.13],.08),.1); c=smax(c,-(Y-.16-.05*np.sin(X*9)),.02); d=smin(d,c-.020*np.sin(X*52+Y*5+2*np.sin(Y*2.5)),.03)
+    M=[(.30,1.28,-.06),(.37,1.16,.06),(.375,.95,.02),(.36,.70,-.04),(.37,.52,-.04)]; d=smin(d,chain(p,M,[.05,.055,.06,.07,.03],.05)-.014*np.sin(X*70+Z*50+Y*5),.02)
+    d=np.minimum(d,smax(np.maximum(np.hypot(X,Z+.03)-.44,np.abs(Y+.03)-.035),-9,.01))
+    return d
+def bust(p):
+    X,Y,Z=p[...,0],p[...,1],p[...,2]; d=emperor(p); keep=ell(p,(0,1.56,0),(.245,.36,.30)); d=smax(d,keep,.01)
+    d=np.minimum(d,chain(p,[(0,1.26,-.01),(0,1.17,-.01),(0,1.13,-.01)],[.06,.045,.06],.02)); return np.minimum(d,np.maximum(np.hypot(X,Z+.01)-.115,np.abs(Y-1.085)-.028))
+def horsefront(p,pose):
+    """chest, neck, head and mane of a horse that looks to +z and throws up its head"""
+    X,Y,Z=p[...,0],p[...,1],p[...,2];A=np.abs(X);m=np.stack([A,Y,Z],-1)
+    nk=chain(p,[(0,1.30,.34),(0,1.62,.52),(0,1.92,.62),(0,2.10,.70)],[.245,.185,.135,.105],.08); nk=smin(nk,ell(m,(.06,1.26,.44),(.16,.21,.17)),.06)
+    hd=chain(p,[(0,2.11,.70),(0,2.06,.88),(0,1.93,1.10),(0,1.875,1.19)],[.105,.095,.062,.060],.03); hd=smin(hd,ell(m,(.035,2.00,.82),(.050,.095,.090)),.03); hd=smin(hd,ell(p,(0,1.845,1.165),(.045,.040,.062)),.02)
+    hd=smin(hd,ell(m,(.070,2.100,.875),(.024,.022,.034)),.012); hd=smin(hd,cone(m,(.045,2.155,.90),(.085,2.135,.84),.016,.014),.014); hd=smax(hd,-ell(m,(.042,1.905,1.235),(.013,.018,.016)),.010); hd=smax(hd,-box(p,(0,1.862,1.215),(.07,.006,.06),.003,rot(.45,0,0)),.006)
+    hd=smin(hd,ell(m,(.060,2.235,.675),(.020,.070,.032),rot(-.25,0,-.15)),.012); d=smin(nk,hd,.04)
+    for s in(-1,1): d=smin(d,chain(p,[(s*.055,2.05,1.0),(s*.045,1.95,1.14)],[.02,.012]),.01)
+    for i in range(13):   # locks of the mane, blown back
+        t=i/12; y=2.22-.80*t; z=.60-.30*t-.16*t*t; w=.13*np.sin(i*2.1); q=chain(p,[(0,y,z+.05),(w*.6,y+.07,z-.12),(w*1.2,y+.03+.05*np.sin(i*1.7),z-.27),(w*1.5,y-.03+.09*np.sin(i*1.3),z-.40)],[.050,.052,.034,.010],.03); d=smin(d,q-.007*np.sin((Y-Z*.4)*130),.02)
+    for i in range(3): d=smin(d,chain(p,[(0,2.20,.70),((i-1)*.035,2.22,.80),((i-1)*.055,2.14,.90)],[.03,.026,.008],.02),.01)
+    return d
+def leg(p,P,k=.04): # shoulder, elbow/knee, pastern, hoof
+    d=chain(p,P,[.13,.078,.050,.060,.040,.046][:len(P)],k); a,b=np.array(P[-2]),np.array(P[-1]); v=(b-a)/np.linalg.norm(b-a); return smin(d,cone(p,b,b+v*.085,.052,.072),.012)
+def seahorse(p):
+    X,Y,Z=p[...,0],p[...,1],p[...,2]; d=horsefront(p,0); d=smin(d,ell(p,(0,1.10,.18),(.27,.36,.34)),.12)
+    T=[(0,1.10,.10),(0,.72,-.10),(0,.40,-.42),(.05,.28,-.82),(.18,.46,-1.18),(.20,.86,-1.34),(.10,1.16,-1.22)]; R=[.30,.27,.235,.185,.130,.085,.050]; t=chain(p,T,R,.10)
+    s=.012*np.maximum(0,np.sin((Y*.8-Z)*34+np.cos(X*26)*1.3))*np.clip((.95-Y)*3,0,1); d=smin(d,t-s,.10)
+    for s_ in(-1,1):
+        d=smin(d,leg(p,[(s_*.15,1.10,.40),(s_*.19,1.18,.80),(s_*.19,.98,.98),(s_*.19,.80,.86)]) if s_>0 else leg(p,[(s_*.15,1.12,.40),(s_*.20,1.34,.80),(s_*.20,1.22,1.04),(s_*.20,1.00,1.04)]),.05)
+        for i in range(5): a=.5+i*.34; d=smin(d,ell(p,(s_*(.24+.15*np.sin(a)),.62+.16*np.cos(a),-.02-.20*np.sin(a)),(.018,.17,.045),rot(-.9*a+.4,0,-s_*.7)),.02)    # fins behind the legs
+    d=smin(d,ell(p,(.10,1.25,-1.18),(.075,.14,.055)),.05)
+    for i in range(7): a=-1.25+i*.42; c=(.10+.32*np.sin(a)*.9,1.24+.30*np.cos(a),-1.16); d=smin(d,ell(p,c,(.050,.24,.020),rot(0,0,-a)),.03)
+    for i in range(7): z=-.10-i*.14; y=1.02-.55*np.sin(min(1,i/4)*1.3)+(.05*max(0,i-4)); d=smin(d,ell(p,(.02*i*.5,y,z-.08),(.014,.12,.055),rot(-.7,0,0)),.02)
+    return smax(d,-(Y-.06),.02)
+def horse(p):
+    """on its hind legs"""
+    c,s=np.cos(-.62),np.sin(-.62); q=p-V(0,.95,-.62); q=np.stack([q[...,0],q[...,1]*c+q[...,2]*s,-q[...,1]*s+q[...,2]*c],-1)+V(0,1.05,-.72); X,Y,Z=p[...,0],p[...,1],p[...,2]
+    d=horsefront(q,1); b=ell(q,(0,1.14,-.16),(.27,.285,.58)); b=smin(b,ell(q,(0,1.20,-.66),(.27,.30,.32)),.10); b=smin(b,ell(q,(0,1.16,.26),(.25,.30,.28)),.10); d=smin(d,b,.10)
+    for s_ in(-1,1): d=smin(d,leg(q,[(s_*.15,1.02,.32),(s_*.18,.92+.10*s_,.72),(s_*.18,.66+.14*s_,.74),(s_*.18,.48+.16*s_,.55)]),.05)
+    for s_ in(-1,1): w=s_*.10; d=smin(d,chain(p,[(s_*.15,.98,-.66),(s_*.19,.72,-.42+w),(s_*.19,.48,-.78+w),(s_*.19,.16,-.66+w),(s_*.19,.10,-.60+w)],[.20,.115,.062,.046,.050],.05),.06); d=smin(d,cone(p,(s_*.19,.10,-.60+w),(s_*.19,.03,-.56+w),.054,.078),.012)
+    for i in range(7): w=(i-3)*.035; d=smin(d,chain(p,[(0,1.12,-.98),(w*.6,1.14,-1.20),(w*1.4,.82,-1.38),(w*1.8,.36,-1.36+.05*np.sin(i*2)),(w*1.4,.03,-1.28)],[.05,.055,.055,.045,.03],.03)-.006*np.sin(X*110+Y*9),.025)
+    return smax(d,-Y,.01)
+headF=lambda p:face(p,(.012,1.675,.03),1.0,1,-.28)
+headE=lambda p:smin(face(p,(0,1.690,.025),1.06,2,.22),cone(p,(0,1.54,.0),(0,1.60,.012),.058,.058),.02)
+HEAD={'fortuna':(headF,(-.14,1.52,-.20),(.16,1.86,.19),3400),'emperor':(headE,(-.17,1.50,-.16),(.17,1.87,.20),3200),'bust':(headE,(-.17,1.50,-.16),(.17,1.87,.20),5200)}
+FIG=[('fortuna',fortuna,(-1.25,-.86,-.62),(1.25,2.72,.50),.0095,12000),('emperor',emperor,(-.72,-.07,-.52),(.52,1.98,.50),.0085,9000),('bust',bust,(-.32,1.04,-.34),(.32,1.92,.34),.0055,3000),('seahorse',seahorse,(-.60,.02,-1.50),(.60,2.42,1.38),.0125,7000),('horse',horse,(-.50,-.02,-1.60),(.50,2.95,1.00),.0125,7000),('horse2',horse,(-.50,-.02,-1.60),(.50,2.95,1.00),.016,1900),('emperor2',emperor,(-.72,-.07,-.52),(.52,1.98,.50),.012,2600),('seahorse2',seahorse,(-.60,.02,-1.50),(.60,2.42,1.38),.016,2000),('fortuna2',lambda p:np.minimum(fortuna(p),headF(p)),(-1.25,-.86,-.62),(1.25,2.72,.50),.014,3200)]
+def make(f,lo,hi,h,n,g=None):
+    g0=f if g is None else g
+    ax=[np.arange(a,b+h,h,np.float32) for a,b in zip(lo,hi)]; F=np.empty([len(a) for a in ax],np.float32)
+    for i in range(0,len(ax[0]),12): F[i:i+12]=f(np.stack(np.meshgrid(ax[0][i:i+12],ax[1],ax[2],indexing='ij'),-1))
+    v,t,_,_=marching_cubes(F,0,spacing=(h,h,h)); v=(v+V(*lo)).astype(np.float32); t=t.astype(np.int32); print('  raw',len(t),end=' ')
+    # drop crumbs
+    import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc
+    A=sp.coo_matrix((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),(len(v),)*2); c,l=cc(A,False); s=np.bincount(l); k=s[l]>200; t=t[k[t[:,0]]]
+    v,t=fast_simplification.simplify(v,t,target_count=n,agg=4); v=v.astype(np.float32)
+    e=h*.8; g=lambda q:np.concatenate([g0(q[i:i+40000]) for i in range(0,len(q),40000)]); N=np.stack([g(v+e*V(*(np.arange(3)==i)))-g(v-e*V(*(np.arange(3)==i))) for i in range(3)],-1); N/=np.maximum(ln(N)[:,None],1e-9)
+    w=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]); 
+    if (w*N[t[:,0]]).sum(-1).mean()<0: t=t[:,[0,2,1]]
+    ao=np.ones(len(v),np.float32); k=.5
+    for d in(.012,.03,.07,.15): ao-=k*np.clip(d-g(v+N*d),0,d)/d; k*=.62
+    ao*=.82+.18*np.clip(N[:,1]*.5+.5,0,1); return v,N,np.clip(ao,0,1),t
+if __name__=='__main__':
+    out=[]
+    import pickle,os
+    for n,f,lo,hi,h,c in FIG:
+        P=f'/tmp/sta/{n}.pkl'
+        if len(sys.argv)>1 and n not in sys.argv[1:] and os.path.exists(P): out.append(pickle.load(open(P,'rb'))); continue
+        print(n,end=' ',flush=True); m=make(f,lo,hi,h,c)
+        if n in HEAD: k=HEAD[n]; q=make(k[0],k[1],k[2],.0028,k[3]); m=(np.r_[m[0],q[0]],np.r_[m[1],q[1]],np.r_[m[2],q[2]],np.r_[m[3],q[3]+len(m[0])])
+        print('->',len(m[0]),len(m[3])); os.makedirs('/tmp/sta',exist_ok=True); pickle.dump(m,open(P,'wb')); out.append(m)
+    H=[np.uint32([len(out)]).tobytes()];B=[]
+    for v,N,ao,t in out:
+        lo,hi=v.min(0),v.max(0); H.append(np.uint32([len(v),len(t)]).tobytes()+np.float32([*lo,*(hi-lo)]).tobytes()); q=np.zeros((len(v),4),np.int16); q[:,:3]=np.round((v-lo)/(hi-lo)*32767); q[:,3]=np.round(ao*32767); nn=np.zeros((len(v),4),np.int8); nn[:,:3]=np.round(N*127); i=t.astype(np.uint16).tobytes(); B+=[q.tobytes(),nn.tobytes(),i+b'\0'*(-len(i)%4)]
+    open('map/marble.bin','wb').write(b''.join(H+B)); print('map/marble.bin',sum(map(len,H+B))//1024,'KB')
