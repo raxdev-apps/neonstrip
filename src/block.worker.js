@@ -4,6 +4,7 @@ import { materials, createGround } from './world/ground.js';
 import { createCity } from './world/city.js';
 import { iconic } from './world/iconic.js';
 import { weld } from './world/common.js';
+import { body, slim, TYPES } from './world/cars.js';
 import { DataUtils } from 'three';
 console.warn = () => {}; /* textures stay on the page, three.js remarks on that */
 /* half precision is plenty for colours and looks */
@@ -27,7 +28,8 @@ const cut = (o, max = 5.6e5) => {
     out.push(...cut({ ...o, A, ix: keep(src.length < 65536 ? new Uint16Array(ix) : new Uint32Array(ix)), sp: { x: m[0], y: m[1], z: m[2], r } }, max)); }
   return out;
 };
-onmessage = async ({ data: { id, base, low } }) => {
+onmessage = async ({ data: { id, base, low, car } }) => {
+  if (car) { try { const g = slim(weld(body(TYPES[car], 2))), t = Object.values(g.A).map((a) => a[0].buffer); if (g.ix) t.push(g.ix.buffer); postMessage({ car, g }, t); } catch (e) { postMessage({ car, g: null }); } return; }
   try {
     buf.length = 0; const [D, NET, wb, mini] = await Promise.all([fetch(base + 'block.json').then((r) => { if (!r.ok) throw new Error('block ' + id); return r.json(); }), fetch(base + '../net.json').then((r) => r.json()), fetch(base + 'walk.png').then((r) => r.blob()).then((b) => createImageBitmap(b)), fetch(base + 'mini.webp').then((r) => r.blob()).then((b) => createImageBitmap(b))]);
     const c = new OffscreenCanvas(wb.width, wb.height).getContext('2d', { willReadFrequently: true }); c.drawImage(wb, 0, 0); const px = c.getImageData(0, 0, wb.width, wb.height).data, g = keep(new Uint8Array(wb.width * wb.height)); for (let i = 0; i < g.length; i++) { const v = px[i * 4]; g[i] = v > 220 ? 4 : v > 150 ? 3 : v > 90 ? 2 : v > 30 ? 1 : 0; }

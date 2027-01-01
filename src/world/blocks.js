@@ -9,7 +9,8 @@ export function createBlocks(scene, W, S, base, low, ver) {
   const dist = (b, x, z) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)), v3 = (s) => new THREE.Sphere(new THREE.Vector3(s.x, s.y, s.z), s.r);
   const free = (a) => a.onUpload(function () { this.array = null; });
   const make = (m) => { const g = new THREE.BufferGeometry(); let n = 0; for (const k in m.A) { const [a, s, nm, hf] = m.A[k]; g.setAttribute(k, free(hf ? new THREE.Float16BufferAttribute(a, s) : new THREE.BufferAttribute(a, s, nm))); n += a.byteLength; } if (m.ix) { g.setIndex(free(new THREE.BufferAttribute(m.ix, 1))); n += m.ix.byteLength; } g.boundingSphere = v3(m.sp); const mat = names[m.mat]; if (!mat) { console.error('no material ' + m.mat); return null; } let q; if (m.im) { q = new THREE.InstancedMesh(g, mat, 0); q.instanceMatrix = new THREE.InstancedBufferAttribute(m.im, 16); q.count = m.n; q.boundingSphere = v3(m.sp2); n += m.im.byteLength; } else q = new THREE.Mesh(g, mat); q.castShadow = m.cast; q.receiveShadow = m.rec; q.renderOrder = m.ro; q.matrixAutoUpdate = false; q.userData = { small: m.small, n, kd: m.kd }; return q; };
-  const start = (b) => { busy = b; b.on = 1; wk ||= Object.assign(new Worker(base + 'worker.js?v=' + ver), { onmessage: ({ data }) => got(data), onerror: (e) => { console.error('worker', e.message); if (busy) busy.on = 3; busy = null; } }); wk.postMessage({ id: b.id, base: new URL(base + 'map/' + b.id + '/', location.href).href, low }); };
+  let cars = {}; const worker = () => (wk ||= Object.assign(new Worker(base + 'worker.js?v=' + ver), { onmessage: ({ data }) => { if (data.car) { const f = cars[data.car]; delete cars[data.car]; f?.(data.g); } else got(data); }, onerror: (e) => { console.error('worker', e.message); if (busy) busy.on = 3; busy = null; for (const k in cars) cars[k](null); cars = {}; } }));
+  const start = (b) => { busy = b; b.on = 1; worker().postMessage({ id: b.id, base: new URL(base + 'map/' + b.id + '/', location.href).href, low }); };
   const got = (d) => { const b = B[d.id]; busy = null; if (d.err) { console.error(d.err); b.on = 0; b.wait = performance.now() + 15000; return; } b.D = d.D; if (W.lane) b.D.trees = clearTrees(b.D.trees, W.lane); b.mini = d.mini; b.heads = d.heads; b.walk = makeWalk(d.D, d.walk.g, d.walk.W, d.walk.H); up = d.meshes.sort((a, c) => (a.small ? 1 : 0) - (c.small ? 1 : 0)).map((m) => [b, m]); };
   /* the last steps of a new block, one a frame, so none of them can be felt; its far silhouette goes when all is there */
   const done = (b) => { jobs = [() => W.walk.add(b.walk), () => W.things?.add(b.id, b.got, b.D), () => W.flora.add(b.id, b.D.trees), () => { b.bush = W.flora.bush(b.D.bush); if (b.bush) { b.bush.frustumCulled = false; fresh.push(b.bush); scene.add(b.bush); b.got.push(b.bush); W.hide.push(b.bush); } }, () => { b.sig = W.ground.addHeads(b.heads); b.got.push(b.sig.m); }, () => { if (!b.graph) { W.crowd.addGraph(b.D); b.graph = 1; } }, () => { (W.city.sil[b.i] || []).forEach((m) => { m.visible = false; }); b.on = 2; }]; };
@@ -17,6 +18,8 @@ export function createBlocks(scene, W, S, base, low, ver) {
   let lx = 1e9, lz = 1e9;
   return {
     B, get busy() { return !!busy || up.length > 0 || jobs.length > 0; }, get left() { return drop.length; }, get heavy() { return up.length > 0 || jobs.length > 0; }, loaded: () => Object.values(B).filter((b) => b.on === 2),
+    /* the finest body of a car is made over there too */
+    car(k, f) { cars[k] = f; worker().postMessage({ car: k }); },
     addSmall(l) { small.push(...l); },
     /* called every frame: a little work each time */
     update(x, z, all) {
