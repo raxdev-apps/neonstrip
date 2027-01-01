@@ -5,7 +5,7 @@ export function createFame(state, { save, up }) {
   const lvl = () => M.top || 1;
   return { get v() { return M.rep; }, get lvl() { return lvl(); }, style: () => STYLE[M.fit || 0], tips: () => 1 + (lvl() - 1) * 0.1,
     /* points for something done well; clothes add to a gain, never to a loss */
-    add(n) { const g = n > 0 ? n * STYLE[M.fit || 0] : n; M.rep = Math.max(STEPS[lvl() - 1], Math.round((M.rep + g) * 10) / 10); let rose = 0; while (lvl() < 5 && M.rep >= STEPS[lvl()]) { M.top = lvl() + 1; rose = 1; } save(); if (rose) up(lvl()); return g; },
+    add(n) { if (n > 0) window.RXCloud?.progress?.(); /* minutes of play count on after two hours only with progress */ const g = n > 0 ? n * STYLE[M.fit || 0] : n; M.rep = Math.max(STEPS[lvl() - 1], Math.round((M.rep + g) * 10) / 10); let rose = 0; while (lvl() < 5 && M.rep >= STEPS[lvl()]) { M.top = lvl() + 1; rose = 1; } save(); if (rose) up(lvl()); return g; },
     /* only for the test tools */ set(l) { M.top = l; M.rep = STEPS[l - 1]; save(); },
     part() { const l = lvl(); return l > 4 ? 1 : (M.rep - STEPS[l - 1]) / (STEPS[l] - STEPS[l - 1]); } };
 }

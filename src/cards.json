@@ -1,0 +1,79 @@
+[
+{
+"id": "rxhq",
+"n": "RXHQ",
+"u": "https://raxdevlab.com/rxhq/",
+"c": "#46C98B",
+"cost": 1800,
+"sl": "Zgradi mesto, ki dela, ko te ni.",
+"en": "Build a city that works while you’re away.",
+"dsl": "Zgradi mesto robotkov, ki dela tudi, ko te ni. Šest materialov, Kovnica in RX za vse igre RAXDEV.",
+"den": "Build a robot city that works even while you’re away. Six materials, a Mint, and RX for every RAXDEV game."
+},
+{
+"id": "game11v1",
+"n": "Game11v1",
+"u": "https://raxdevlab.com/game11v1/",
+"c": "#2FBF5B",
+"cost": 150,
+"sl": "Enajst iger, en paket.",
+"en": "Eleven games, one pack.",
+"dsl": "Enajst sproščujočih iger v enem paketu: križanka, sudoku, kača, pasjansa, puzzle in druge. Ene same kontrole.",
+"den": "Eleven relaxing games in one pack: crossword, sudoku, snake, solitaire, puzzles and more. One set of controls."
+},
+{
+"id": "skitriglave",
+"n": "SkiTriglave",
+"u": "https://raxdevlab.com/skitriglave/",
+"c": "#FF8A4B",
+"cost": 300,
+"sl": "Z vrha Triglava v Krmo.",
+"en": "From the top of Triglav to Krma.",
+"dsl": "Smučaj z vrha Triglava v Krmo: prave gore, pravo vreme in 1915 metrov spusta. Samo igra, ne vodič.",
+"den": "Ski from the top of Triglav to Krma: real mountains, real weather and 1915 metres of descent. Only a game, not a guide."
+},
+{
+"id": "ratescape",
+"n": "Ratescape",
+"u": "https://raxdevlab.com/ratescape/",
+"c": "#3DCB8F",
+"cost": 500,
+"sl": "Od plače do svobode.",
+"en": "From payday to freedom.",
+"dsl": "Družabna igra o denarju za družine in šole, zdaj v 3D: les, usnje in štiri plišaste miške.",
+"den": "The board game about money for families and schools, now in 3D: wood, leather and four plush mice."
+},
+{
+"id": "casino-tycoon",
+"n": "Casino Tycoon",
+"u": "https://raxdevlab.com/casinotycoon/",
+"c": "#F0B745",
+"cost": 2500,
+"sl": "Zgradi. Upravljaj. Osvoji svet.",
+"en": "Build. Manage. Rule the world.",
+"dsl": "Od treh avtomatov v najeti dvorani do palače v Las Vegasu. Dobiček lahko zamenjaš v RX.",
+"den": "From three slot machines in a rented hall to a palace in Las Vegas. You can exchange your profit for RX."
+},
+{
+"id": "avtoplac",
+"n": "Avtoplac",
+"u": "https://raxdevlab.com/avtoplac/",
+"c": "#FF8A3C",
+"cost": 800,
+"sl": "Od blatnega makadama do steklenega salona.",
+"en": "From a muddy lot to a glass showroom.",
+"dsl": "Zgradi avtohišo od blatnega makadama do steklenega salona: kupuj, peri, popravljaj, nabildaj, dirkaj in prodajaj avte.",
+"den": "Build a dealership from a muddy lot to a glass showroom: buy, wash, fix, tune, race and sell cars."
+},
+{
+"id": "animata",
+"n": "Animata",
+"u": "https://raxdevlab.com/animata/",
+"c": "#E9AE45",
+"cost": 1200,
+"sl": "Živi šah na tvoj glas.",
+"en": "Living chess, moved by your voice.",
+"dsl": "Živi šah na tvoj glas: kamnite figure se sprehodijo, spopadejo in razbijejo. Igraj z glasom ali dotikom.",
+"den": "Living chess, moved by your voice: stone pieces walk, fight and shatter. Play by voice or touch."
+}
+]
