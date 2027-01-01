@@ -1,5 +1,6 @@
 /* The great orb at its real place (OpenStreetMap): 157 m wide, 112 m high, on a round glass hall with a square around it. Its pictures are our own.
    show() is used twice: for every point of the screen, and for a few corners of the square, so the ground takes the colours of the picture. */
+import { RXU, RX_F } from '../rxlab.js';
 import * as THREE from 'three';
 import { G, Bag, lit, canvasTex, rng } from './common.js';
 export const SX = 983, SZ = -881, SR = 78.5, SY = 33.5, RB = 87, GATE_A = 221 * Math.PI / 180, SGATE = [SX + Math.cos(GATE_A) * (RB + 1.6), SZ + Math.sin(GATE_A) * (RB + 1.6)];
@@ -19,11 +20,11 @@ const SHOW = `${NOISE} ${BURST}
     else { /* fireworks */ c=mix(vec3(.05,.01,.10),vec3(.01,.0,.04),smoothstep(-.3,.6,y)); for(int k=0;k<6;k++) c+=burst(n,float(k),t,cd); }
     return c; }`;
 export function createOrb(scene, T, low) {
-  const U = { uT: G.uT, uNight: G.uNight, fogC: { value: scene.fog.color }, uSunD: G.uSunD, ads: { value: T.ads }, leg: { value: T.ads }, uLeg: { value: 0 } }, root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root);
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(SR, low ? 64 : 112, low ? 40 : 72), new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 n,w; void main(){ n=normal; w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }', fragmentShader: `varying vec3 n,w; uniform float uT,uNight,uLeg; uniform sampler2D ads,leg; uniform vec3 fogC,uSunD; ${SHOW}
+  const U = { uT: G.uT, uNight: G.uNight, fogC: { value: scene.fog.color }, uSunD: G.uSunD, ads: { value: T.ads }, leg: { value: T.ads }, uLeg: { value: 0 }, ...RXU }, root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(SR, low ? 64 : 112, low ? 40 : 72), new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 n,w; void main(){ n=normal; w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }', fragmentShader: `varying vec3 n,w; uniform float uT,uNight,uLeg; uniform sampler2D ads,leg; uniform vec3 fogC,uSunD; ${RX_F} ${SHOW}
       void main(){ vec3 N=normalize(n); float P=mod(uT,15.),ad=step(1.5,mod(floor(uT/15.),3.)),fd=smoothstep(0.,.45,P)*smoothstep(15.,14.6,P); vec2 cd=normalize(cameraPosition.xz-vec2(${SX}.,${SZ}.)); vec3 c=ad<1.?show(N,uT,cd):vec3(0.);
         /* an advert now and then, always turned to the one who looks; every second one is the maker's own */
-        if(ad>0.){ float q9=floor(uT/45.), id=mod(q9,2.)<.5?0.:1.+mod(floor(q9*.5),7.); vec2 u=vec2(dot(N.xz,vec2(cd.y,-cd.x))/1.12+.5,(N.y+.14)/1.12), dx=dFdx(u), dy=dFdy(u); u=clamp(u,.02,.98); vec2 S=vec2(.25,.5); vec3 k=textureGrad(ads,vec2((mod(id,4.)+u.x)*S.x,1.-(floor(id/4.)+1.-u.y)*S.y),dx*S,dy*S).rgb; if(uLeg>.5&&mod(q9,4.)>1.5&&mod(q9,4.)<2.5) k=textureGrad(leg,u,dx,dy).rgb; c=mix(c,k*.95,ad); }
+        if(ad>0.){ float q9=floor(uT/45.), id=mod(q9,2.)<.5?0.:1.+mod(floor(q9*.5),7.); vec2 u=vec2(dot(N.xz,vec2(cd.y,-cd.x))/1.12+.5,(N.y+.14)/1.12), dx=dFdx(u), dy=dFdy(u); u=clamp(u,.02,.98); vec2 S=vec2(.25,.5); vec3 k=textureGrad(ads,vec2((mod(id,4.)+u.x)*S.x,1.-(floor(id/4.)+1.-u.y)*S.y),dx*S,dy*S).rgb; if(id<.5&&uRxOn>.5) k=rxAd(mod(q9,8.)>3.5&&mod(q9,8.)<4.5?2:3,(u-.5)*1.06+.5,dx*1.06,dy*1.06,uT), k*=1.35/(1.+1.5*max(k.r,max(k.g,k.b))); if(uLeg>.5&&mod(q9,4.)>1.5&&mod(q9,4.)<2.5) k=textureGrad(leg,u,dx,dy).rgb; c=mix(c,k*.95,ad); }
         c*=mix(.42,1.7,uNight)*fd; float d=length(cameraPosition-w);
         /* near by the picture falls apart into round lamps on a dark net; from afar they melt together again */
         if(d<260.){ float la=asin(clamp(N.y,-1.,1.))*${(SR / 0.62).toFixed(1)},r=floor(la),cn=floor(cos((r+.5)/${(SR / 0.62).toFixed(1)})*${(SR / 0.62 * 6.28319).toFixed(1)}); float lo=(atan(N.z,N.x)*.159155+.5)*cn+.5*mod(r,2.); vec2 g=vec2(fract(lo),fract(la))-.5; float px=d*.0011/.62/max(.25,abs(dot(normalize(cameraPosition-w),N))),e=clamp(px*1.2,.03,.4); float dot_=smoothstep(.36+e,.36-e,length(g)); vec3 net=vec3(.018,.02,.026)*(1.+2.*(1.-uNight)); c=mix(net+c*dot_*2.05,c,smoothstep(.28,.62,px)); }
