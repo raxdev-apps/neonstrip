@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The marble of the house Imperator: python3 tools/statues.py [name ...]. Sculpts our own figures out of round shapes (a distance field), turns them into a fine skin, thins it out and bakes the shade of the folds. Writes map/marble.bin:
 uint32 number of figures; per figure: uint32 corners, uint32 triangles, float32 x0 y0 z0 dx dy dz; then per figure: int16 x y z ao (xyz over the box, ao 0..32767), int8 nx ny nz 0, uint16 triangles (padded to 4 bytes).
-Figures in order: fortuna, emperor, bust, seahorse, horse, and three light ones for outside: horse2, emperor2, seahorse2, fortuna2. Needs numpy, scikit-image, fast_simplification."""
+Figures in order: fortuna, emperor, bust, seahorse, horse, and light ones for outside: horse2, emperor2, seahorse2, fortuna2. map/lion.bin in the same form: lion, lion2. Needs numpy, scikit-image, fast_simplification."""
 import sys,numpy as np
 from skimage.measure import marching_cubes
 import fast_simplification
@@ -158,9 +158,56 @@ def horse(p):
     for s_ in(-1,1): w=s_*.10; d=smin(d,chain(p,[(s_*.15,.98,-.66),(s_*.19,.72,-.42+w),(s_*.19,.48,-.78+w),(s_*.19,.16,-.66+w),(s_*.19,.10,-.60+w)],[.20,.115,.062,.046,.050],.05),.06); d=smin(d,cone(p,(s_*.19,.10,-.60+w),(s_*.19,.03,-.56+w),.054,.078),.012)
     for i in range(7): w=(i-3)*.035; d=smin(d,chain(p,[(0,1.12,-.98),(w*.6,1.14,-1.20),(w*1.4,.82,-1.38),(w*1.8,.36,-1.36+.05*np.sin(i*2)),(w*1.4,.03,-1.28)],[.05,.055,.055,.045,.03],.03)-.006*np.sin(X*110+Y*9),.025)
     return smax(d,-Y,.01)
+def lionhead(p):
+    """broad brow, short strong muzzle, open proud look; y up, looks to +z; the middle of the skull is the origin; a head is about 0.5 high"""
+    X,Y,Z=p[...,0],p[...,1],p[...,2];A=np.abs(X);m=np.stack([A,Y,Z],-1)
+    d=ell(p,(0,.02,-.02),(.150,.150,.170)); d=smin(d,ell(m,(.055,.065,.085),(.070,.055,.060)),.035); d=smin(d,chain(p,[(0,.055,.10),(0,-.005,.225)],[.062,.050],.03),.03)     # brow, bridge of the nose
+    d=smin(d,ell(m,(.046,-.060,.205),(.058,.050,.066)),.028); d=smin(d,ell(p,(0,-.125,.165),(.060,.042,.072)),.028); d=smin(d,ell(m,(.105,-.045,.075),(.055,.070,.075)),.04)   # lips, chin, cheeks
+    d=smin(d,ell(p,(0,-.010,.262),(.042,.024,.022)),.010); d=smax(d,-ell(m,(.022,-.022,.282),(.010,.008,.012)),.006)                                                     # nose
+    d=smax(d,-cone(p,(0,-.040,.285),(0,-.085,.262),.005,.005),.006); d=smax(d,-chain(m,[(0,-.088,.262),(.045,-.098,.235),(.085,-.082,.165)],[.007,.008,.005],.005),.006)   # the line of the mouth
+    d=smax(d,-ell(m,(.070,.030,.150),(.034,.019,.030),rot(0,.4,-.25)),.012); d=smin(d,ell(m,(.068,.029,.126),(.023,.016,.020)),.003); d=smin(d,cone(m,(.030,.036,.168),(.105,.064,.120),.012,.014),.012)   # eyes under heavy lids
+    d=smin(d,ell(m,(.135,.145,-.015),(.045,.055,.026),rot(0,.5,-.5)),.02); d=smax(d,-ell(m,(.137,.143,.012),(.026,.034,.018),rot(0,.5,-.5)),.012)                                # ears
+    for i in range(3):
+        for j in range(2): d=smax(d,-sph(m,(.062+.016*i,-.058-.018*j,.262-.014*i-.006*j),.0035),.003)
+    return d
+def lion(p):
+    """he sits upright, one paw on a globe; the mane is a fire of long locks"""
+    X,Y,Z=p[...,0],p[...,1],p[...,2]
+    d=chain(p,[(0,1.16,.20),(0,.92,.10),(0,.62,-.16),(0,.42,-.38)],[.245,.285,.285,.300],.12); d=smin(d,ell(p,(0,1.00,.27),(.215,.28,.17)),.08)          # back and chest
+    for s in(-1,1):
+        d=smin(d,ell(p,(s*.245,.36,-.26),(.155,.300,.335),rot(.55,0,0)),.05); d=smin(d,chain(p,[(s*.285,.20,-.02),(s*.290,.10,-.26),(s*.285,.075,-.05),(s*.280,.065,.16)],[.125,.085,.078,.070],.05),.05)   # hind legs
+        for k in(-1,0,1): d=smin(d,ell(p,(s*.280+k*.042,.050,.235+.012*(1-abs(k))),(.030,.040,.052)),.014)
+        d=smin(d,ell(p,(s*.205,1.02,.17),(.120,.245,.185)),.07)
+    L=[(.165,.92,.26),(.175,.56,.28),(.170,.42,.285),(.170,.12,.30),(.170,.065,.36)]; d=smin(d,chain(p,L,[.125,.098,.084,.072,.080],.04),.05)                     # standing foreleg
+    for k in(-1.5,-.5,.5,1.5): d=smin(d,ell(p,(.170+k*.036,.050,.435-.010*abs(k)),(.027,.042,.050)),.012)
+    L=[(-.165,.92,.26),(-.190,.66,.46),(-.195,.60,.54),(-.200,.57,.74),(-.200,.585,.80)]; d=smin(d,chain(p,L,[.125,.098,.084,.070,.078],.04),.05)                # lifted foreleg
+    for k in(-1.5,-.5,.5,1.5): d=smin(d,ell(p,(-.200+k*.036,.560-.008*abs(k),.868-.010*abs(k)),(.027,.045,.046)),.012); d=np.minimum(d,cone(p,(-.200+k*.036,.535,.905),(-.200+k*.036,.505,.915),.009,.004))
+    for s in(-1,1):
+        for k in(0,1,2): d=smax(d,-chain(p,[(s*(.10+.05*k),1.02-.10*k,-.06-.10*k),(s*(.255+.01*k),.84-.08*k,-.02-.11*k)],[.006,.010],.01),.02)                     # a hint of ribs
+    d=smin(d,chain(p,[(0,.16,-.62),(.20,.07,-.74),(.44,.07,-.56),(.52,.07,-.22),(.47,.075,.08),(.40,.08,.26)],[.055,.050,.046,.042,.038,.034],.04),.03)              # tail laid round him
+    for i in range(7): a=i*.9; d=smin(d,cone(p,(.41,.085,.24),(.37+.05*np.cos(a),.085+.045*np.sin(a),.42),.040,.012),.02)
+    hp=p-V(0,1.60,.36); d=smin(d,chain(p,[(0,1.20,.16),(0,1.50,.26)],[.24,.20],.05),.08)
+    m=None; rs=np.random.RandomState(11)                                                                                                                # the mane
+    def lock(P,R):
+        nonlocal m; c=chain(p,P,R,.03)-.006*np.sin((p@V(.5,1.,.35))*85+P[0][0]*30); m=c if m is None else smin(m,c,.014)
+    for ring_,(n,r0,z0,lg) in enumerate([(17,.215,.070,.28),(19,.235,-.04,.38),(19,.220,-.16,.44)]):
+        for i in range(n):
+            a=(i+.5*(ring_%2))/n*6.2832; u=np.array([np.sin(a),np.cos(a)]); dn=.5-.5*u[1]; l=lg*(.72+.55*dn)*(.9+.2*rs.rand()); w=.5*np.sin(i*2.3+ring_)
+            b=np.array([u[0]*r0,1.62+u[1]*r0*1.02,.36+z0]); t=np.array([u[1],-u[0]]); q=lambda f,k,g:(b[0]+u[0]*l*f+t[0]*w*l*k,b[1]+u[1]*l*f*(.80 if u[1]>0 else 1)-l*.30*g+t[1]*w*l*k,b[2]-l*(.16+.22*(1-dn))*f*1.5+.03*np.sin(f*6))
+            lock([q(0,0,0),q(.34,.10,.05),q(.70,.02,.22),q(1.0,.26,.50)],[.052,.060,.042,.008])
+    for row in range(5):                                                                                                                                     # and down over the chest
+        n=7-(row>2)
+        for i in range(n):
+            x=(i-(n-1)/2)*.075*(1-.08*row); y=1.36-.125*row; z=.44-.018*row-.9*x*x; w=.05*np.sin(i*1.9+row*2.2); lock([(x,y+.06,z-.03),(x+w*.5,y-.04,z+.028),(x+w,y-.14,z+.012),(x+w*.4,y-.25,z-.012)],[.046,.050,.036,.007])
+    for i in range(5): lock([((i-2)*.055,1.83,.44),((i-2)*.085,1.895,.455),((i-2)*.12,1.91,.36),((i-2)*.15,1.84,.22)],[.036,.042,.040,.02])
+    for row in range(5):                                                                                                                                     # the back of the neck
+        n=6-(row>2)
+        for i in range(n): x=(i-(n-1)/2)*.085; y=1.74-.145*row; z=.15-.075*row; w=.05*np.sin(i*2.1+row); lock([(x,y+.04,z+.05),(x*1.15+w*.4,y-.05,z-.055),(x*1.25+w,y-.16,z-.085),(x*1.2+w*.4,y-.29,z-.10)],[.052,.058,.044,.008])
+    d=smin(d,m,.02); d=np.minimum(d,smax(np.maximum(np.abs(X)-.52,np.abs(Z-.02)-.86)-.02,np.abs(Y+.035)-.045,.012)); return d
+headL=lambda p:lionhead((p-V(0,1.60,.40))/1.46)*1.46
 headF=lambda p:face(p,(.012,1.675,.03),1.0,1,-.28)
 headE=lambda p:smin(face(p,(0,1.690,.025),1.06,2,.22),cone(p,(0,1.54,.0),(0,1.60,.012),.058,.058),.02)
-HEAD={'fortuna':(headF,(-.14,1.52,-.20),(.16,1.86,.19),3400),'emperor':(headE,(-.17,1.50,-.16),(.17,1.87,.20),3200),'bust':(headE,(-.17,1.50,-.16),(.17,1.87,.20),5200)}
+HEAD={'lion':(headL,(-.34,1.28,.06),(.34,1.96,.86),4200),'lion2':(headL,(-.34,1.28,.06),(.34,1.96,.86),900),'fortuna':(headF,(-.14,1.52,-.20),(.16,1.86,.19),3400),'emperor':(headE,(-.17,1.50,-.16),(.17,1.87,.20),3200),'bust':(headE,(-.17,1.50,-.16),(.17,1.87,.20),5200)}
 FIG=[('fortuna',fortuna,(-1.25,-.86,-.62),(1.25,2.72,.50),.0095,12000),('emperor',emperor,(-.72,-.07,-.52),(.52,1.98,.50),.0085,9000),('bust',bust,(-.32,1.04,-.34),(.32,1.92,.34),.0055,3000),('seahorse',seahorse,(-.60,.02,-1.50),(.60,2.42,1.38),.0125,7000),('horse',horse,(-.50,-.02,-1.60),(.50,2.95,1.00),.0125,7000),('horse2',horse,(-.50,-.02,-1.60),(.50,2.95,1.00),.016,1900),('emperor2',emperor,(-.72,-.07,-.52),(.52,1.98,.50),.012,2600),('seahorse2',seahorse,(-.60,.02,-1.50),(.60,2.42,1.38),.016,2000),('fortuna2',lambda p:np.minimum(fortuna(p),headF(p)),(-1.25,-.86,-.62),(1.25,2.72,.50),.014,3200)]
 def make(f,lo,hi,h,n,g=None):
     g0=f if g is None else g
@@ -177,16 +224,18 @@ def make(f,lo,hi,h,n,g=None):
     ao=np.ones(len(v),np.float32); k=.5
     for d in(.012,.03,.07,.15): ao-=k*np.clip(d-g(v+N*d),0,d)/d; k*=.62
     ao*=.82+.18*np.clip(N[:,1]*.5+.5,0,1); return v,N,np.clip(ao,0,1),t
+FIG+=[('lion',lion,(-.72,-.09,-.92),(.72,2.20,1.02),.0100,15000),('lion2',lion,(-.72,-.09,-.92),(.72,2.20,1.02),.014,3600)]; FILES={'marble':FIG[:-2],'lion':FIG[-2:]}
 if __name__=='__main__':
-    out=[]
     import pickle,os
-    for n,f,lo,hi,h,c in FIG:
-        P=f'/tmp/sta/{n}.pkl'
-        if len(sys.argv)>1 and n not in sys.argv[1:] and os.path.exists(P): out.append(pickle.load(open(P,'rb'))); continue
-        print(n,end=' ',flush=True); m=make(f,lo,hi,h,c)
-        if n in HEAD: k=HEAD[n]; q=make(k[0],k[1],k[2],.0028,k[3]); m=(np.r_[m[0],q[0]],np.r_[m[1],q[1]],np.r_[m[2],q[2]],np.r_[m[3],q[3]+len(m[0])])
-        print('->',len(m[0]),len(m[3])); os.makedirs('/tmp/sta',exist_ok=True); pickle.dump(m,open(P,'wb')); out.append(m)
-    H=[np.uint32([len(out)]).tobytes()];B=[]
-    for v,N,ao,t in out:
-        lo,hi=v.min(0),v.max(0); H.append(np.uint32([len(v),len(t)]).tobytes()+np.float32([*lo,*(hi-lo)]).tobytes()); q=np.zeros((len(v),4),np.int16); q[:,:3]=np.round((v-lo)/(hi-lo)*32767); q[:,3]=np.round(ao*32767); nn=np.zeros((len(v),4),np.int8); nn[:,:3]=np.round(N*127); i=t.astype(np.uint16).tobytes(); B+=[q.tobytes(),nn.tobytes(),i+b'\0'*(-len(i)%4)]
-    open('map/marble.bin','wb').write(b''.join(H+B)); print('map/marble.bin',sum(map(len,H+B))//1024,'KB')
+    for file,fig in FILES.items():
+        out=[]
+        for n,f,lo,hi,h,c in fig:
+            P=f'/tmp/sta/{n}.pkl'
+            if len(sys.argv)>1 and n not in sys.argv[1:] and os.path.exists(P): out.append(pickle.load(open(P,'rb'))); continue
+            print(n,end=' ',flush=True); m=make(f,lo,hi,h,c)
+            if n in HEAD: k=HEAD[n]; q=make(k[0],k[1],k[2],.0028,k[3]); m=(np.r_[m[0],q[0]],np.r_[m[1],q[1]],np.r_[m[2],q[2]],np.r_[m[3],q[3]+len(m[0])])
+            print('->',len(m[0]),len(m[3])); os.makedirs('/tmp/sta',exist_ok=True); pickle.dump(m,open(P,'wb')); out.append(m)
+        H=[np.uint32([len(out)]).tobytes()];B=[]
+        for v,N,ao,t in out:
+            lo,hi=v.min(0),v.max(0); H.append(np.uint32([len(v),len(t)]).tobytes()+np.float32([*lo,*(hi-lo)]).tobytes()); q=np.zeros((len(v),4),np.int16); q[:,:3]=np.round((v-lo)/(hi-lo)*32767); q[:,3]=np.round(ao*32767); nn=np.zeros((len(v),4),np.int8); nn[:,:3]=np.round(N*127); i=t.astype(np.uint16).tobytes(); B+=[q.tobytes(),nn.tobytes(),i+b'\0'*(-len(i)%4)]
+        open(f'map/{file}.bin','wb').write(b''.join(H+B)); print(f'map/{file}.bin',sum(map(len,H+B))//1024,'KB')
