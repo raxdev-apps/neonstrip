@@ -33,8 +33,8 @@ onmessage = async ({ data: { id, base, low, car } }) => {
   try {
     buf.length = 0; const [D, NET, wb, mini] = await Promise.all([fetch(base + 'block.json').then((r) => { if (!r.ok) throw new Error('block ' + id); return r.json(); }), fetch(base + '../net.json').then((r) => r.json()), fetch(base + 'walk.png').then((r) => r.blob()).then((b) => createImageBitmap(b)), fetch(base + 'mini.webp').then((r) => r.blob()).then((b) => createImageBitmap(b))]);
     const c = new OffscreenCanvas(wb.width, wb.height).getContext('2d', { willReadFrequently: true }); c.drawImage(wb, 0, 0); const px = c.getImageData(0, 0, wb.width, wb.height).data, g = keep(new Uint8Array(wb.width * wb.height)); for (let i = 0; i < g.length; i++) { const v = px[i * 4]; g[i] = v > 220 ? 4 : v > 150 ? 3 : v > 90 ? 2 : v > 30 ? 1 : 0; }
-    D.seg = NET; const list = [], scene = { add: (...m) => list.push(...m) }, M = materials({}), gr = createGround(scene, D, M, {}, low, 1); createCity(scene, D, [], M, low, 1); iconic(id, scene, M);
+    D.seg = NET; const list = [], scene = { add: (...m) => list.push(...m) }, M = materials({}), gr = createGround(scene, D, M, {}, low, 1); createCity(scene, D, [], M, low, 1); iconic(id, scene, M, D);
     const meshes = list.filter((m) => m.isMesh && m.material.name !== 'signal').map(pack).filter(Boolean).flatMap((m) => cut(m)); if (meshes.some((m) => !m.mat)) throw new Error('material without a name');
-    postMessage({ id, meshes, heads: gr.heads, walk: { g, W: wb.width, H: wb.height }, mini, D: { b: D.b, deck: D.deck, stairs: D.stairs, lifts: D.lifts, trees: D.trees, pn: D.pn, pe: D.pe, bush: D.bush, HB: D.HB, piers: D.piers, masts: gr.masts } }, [...buf, mini]);
+    postMessage({ id, meshes, heads: gr.heads, walk: { g, W: wb.width, H: wb.height }, mini, D: { b: D.b, deck: D.deck, stairs: D.stairs, lifts: D.lifts, trees: D.trees.concat(D.palms || []), pn: D.pn, pe: D.pe, bush: D.bush, lou: D.lou, HB: D.HB, piers: D.piers, masts: gr.masts } }, [...buf, mini]);
   } catch (e) { postMessage({ id, err: String(e.message || e) }); }
 };

@@ -1,10 +1,13 @@
 /* Streets, pavements, planting, footbridges, stairs and everything that stands on the kerb. */
 import * as THREE from 'three';
 import { clearOf } from './grand.js';
+import { poolside } from './poolside.js';
 import { SU, ST_G } from '../street.js';
 import { SQ, G, Bag, tiles, walls, offset, lit, rng, flat, canvasTex, LIGHT, area2 } from './common.js';
 const NOISE = `float hh(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }`;
 
+/* clear water over light tiles: the net of sunlight on the floor, which is seen a little shifted; a lake (lower) is dark and still */
+const CAUS = `vec3 water(){ vec3 v=normalize(cameraPosition-vWp); float d=distance(cameraPosition,vWp),far=smoothstep(22.,90.,d); if(vWp.y<.45) return vec3(.030,.062,.058); vec2 p=vWp.xz-v.xz/max(v.y,.35)*.75; vec2 q=p*1.15; float w1=sin(q.x*2.1+1.3*sin(q.y*1.7+uT*.6)),w2=sin(q.y*2.3+1.3*sin(q.x*1.9-uT*.5)),w3=sin((q.x+q.y)*1.6+1.2*sin((q.x-q.y)*1.5+uT*.45)); float net=pow(1.-min(min(abs(w1),abs(w2)),abs(w3)),7.); net=mix(net,.35,far); vec2 g=abs(fract(p*2.5)-.5); float ln=smoothstep(.44,.49,max(g.x,g.y))*(1.-smoothstep(6.,22.,d)); return mix(vec3(.022,.30,.40),vec3(.16,.70,.76),.30+.62*net)*(1.-.22*ln); }`;
 const named = (o) => { for (const k in o) o[k].name = k; return o; };
 export function materials(T) {
   const S = (o) => new THREE.MeshStandardMaterial(o);
@@ -84,7 +87,8 @@ export function createGround(scene, D, M, T, low, blk) {
   const sigM = new THREE.MeshBasicMaterial({ toneMapped: true }), sigG = new THREE.CircleGeometry(0.15, 12), col = new THREE.Color(), M4 = new THREE.Matrix4(), groups = []; sigM.name = 'signal'; let st = -1;
   const addHeads = (heads) => { const sm = new THREE.InstancedMesh(sigG, sigM, Math.max(1, heads.length * 3)); sm.count = heads.length * 3; heads.forEach((h, i) => { for (let j = 0; j < 3; j++) { M4.makeRotationY(h[3]).setPosition(h[0], h[1] + (1 - j) * 0.36, h[2]); sm.setMatrixAt(i * 3 + j, M4); sm.setColorAt(i * 3 + j, col.setRGB(0.02, 0.02, 0.02)); } }); sm.frustumCulled = false; scene.add(sm); const g = { m: sm, heads }; groups.push(g); st = -1; return g; }; if (!blk) addHeads(heads);
   /* pools get still turquoise water */
-  const pw = new THREE.MeshStandardMaterial({ color: 0x2aa7b8, roughness: 0.06, metalness: 0.1, normalMap: T.rip, normalScale: new THREE.Vector2(0.35, 0.35) }), pb = []; D.pools.forEach((p) => pb.push(flat(p.t, 0.46, 0.2))); { const B = new Bag(); pb.forEach((g) => B.geo(g)); if (B.p.length) add(B.build(), lit(pw, { key: 'pool', name: 'pool', emit: 'totalEmissiveRadiance+=vec3(.05,.42,.5)*uNight*.8;' }), 1); }
+  const pw = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.1, normalMap: T.rip, normalScale: new THREE.Vector2(0.35, 0.35) }), pb = []; D.pools.forEach((p) => pb.push(flat(p.t, p.l ? 0.43 : 0.46, 0.2))); { const B = new Bag(); pb.forEach((g) => B.geo(g)); if (B.p.length) add(B.build(), lit(pw, { key: 'pool', name: 'pool', fh: CAUS, color: 'vec3 pw=water(); diffuseColor.rgb=pw;', emit: 'totalEmissiveRadiance+=mix(pw,vec3(.05,.42,.5),.45)*vec3(.25,.85,1.)*step(.45,vWp.y)*uNight*.72;' }), 1); }
+  for (const m of poolside(D, (m) => scene.add(m), D.pools.filter((p) => !p.l).map((p) => p.r))) { small.push(m); if (m.userData.kd) hard.push(m); }
   return {
     LY, bol, small, heads, hard, masts, addHeads, dropHeads(g) { groups.splice(groups.indexOf(g), 1); },
     /* 1 = north and south, 2 = east and west; state 0 red 1 yellow 2 green */

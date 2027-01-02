@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The marble of the house Imperator: python3 tools/statues.py [name ...]. Sculpts our own figures out of round shapes (a distance field), turns them into a fine skin, thins it out and bakes the shade of the folds. Writes map/marble.bin:
 uint32 number of figures; per figure: uint32 corners, uint32 triangles, float32 x0 y0 z0 dx dy dz; then per figure: int16 x y z ao (xyz over the box, ao 0..32767), int8 nx ny nz 0, uint16 triangles (padded to 4 bytes).
-Figures in order: fortuna, emperor, bust, seahorse, horse, and light ones for outside: horse2, emperor2, seahorse2, fortuna2. map/lion.bin in the same form: lion, lion2. Needs numpy, scikit-image, fast_simplification."""
+Figures in order: fortuna, emperor, bust, seahorse, horse, and light ones for outside: horse2, emperor2, seahorse2, fortuna2. map/lion.bin and map/liberty.bin in the same form: lion, lion2; liberty, liberty2. Needs numpy, scikit-image, fast_simplification."""
 import sys,numpy as np
 from skimage.measure import marching_cubes
 import fast_simplification
@@ -207,7 +207,43 @@ def lion(p):
 headL=lambda p:lionhead((p-V(0,1.60,.40))/1.46)*1.46
 headF=lambda p:face(p,(.012,1.675,.03),1.0,1,-.28)
 headE=lambda p:smin(face(p,(0,1.690,.025),1.06,2,.22),cone(p,(0,1.54,.0),(0,1.60,.012),.058,.058),.02)
-HEAD={'lion':(headL,(-.34,1.28,.06),(.34,1.96,.86),4200),'lion2':(headL,(-.34,1.28,.06),(.34,1.96,.86),900),'fortuna':(headF,(-.14,1.52,-.20),(.16,1.86,.19),3400),'emperor':(headE,(-.17,1.50,-.16),(.17,1.87,.20),3200),'bust':(headE,(-.17,1.50,-.16),(.17,1.87,.20),5200)}
+def headB(p):
+    """the head with the band and seven rays"""
+    d=face(p,(0,1.690,.030),1.0,1,.0); q=(p-V(0,1.752,.014))@rot(.24,0,0); r=np.hypot(q[...,0]/.094,q[...,2]/.108)
+    d=np.minimum(d,smax(np.abs(r-1)*.10-.009,np.abs(q[...,1]-.012)-.017,.006)); d=np.minimum(d,smax(np.abs(r-1.02)*.10-.011,np.abs(q[...,1]-.031)-.005,.004))
+    for i in range(7):
+        a=(i-3)*.50; c=np.array([np.sin(a)*.085,.045+np.cos(a)*.030,.030],np.float32); e=c+np.array([np.sin(a)*.205,.045+np.cos(a)*.175,.055*np.cos(a)+.01],np.float32); u=e-c; L=float(np.sqrt(u@u)); u=u/L; z=V(0,0,1)-u*u[2]; z=z/np.sqrt(z@z); x=np.cross(u,z); m=q-c; t=np.clip(m@u/L,0,1); d=np.minimum(d,np.maximum(np.abs(m@x)+np.abs(m@z)*1.3-.0185*(1-t*.93),np.abs(m@u-L/2)-L/2))
+    d=smin(d,chain(p,[(0,1.70,-.095),(0,1.60,-.095),(0,1.50,-.085)],[.050,.042,.022],.03)-.004*np.sin(p[...,1]*120),.02); d=np.minimum(d,ell(p,(0,1.775,.010),(.098,.062,.106)))   # hair at the back, the crown of the head
+    return d
+def liberty(p):
+    """a tall woman in a heavy robe: torch lifted, tablet on the left arm"""
+    X,Y,Z=p[...,0],p[...,1],p[...,2]; a=np.arctan2(X,Z+.02)
+    d=ell(p,(0,1.28,0),(.170,.23,.122)); d=smin(d,ell(p,(0,1.04,-.005),(.160,.20,.125)),.08)
+    for s in(-1,1): d=smin(d,ell(p,(s*.074,1.315,.085),(.066,.068,.062)),.035); d=smin(d,sph(p,(s*.170,1.425,-.005),.066),.05)
+    d=smin(d,cone(p,(0,1.40,-.005),(.0,1.60,.018),.066,.055),.045)
+    sk=cone(p,(.03,.95,-.005),(.03,.04,-.02),.150,.205); sk=smin(sk,cone(p,(-.075,.92,.02),(-.095,.50,.135),.115,.100),.08); sk=smin(sk,cone(p,(-.095,.50,.135),(-.10,.03,.03),.100,.135),.08); sk=smin(sk,cone(p,(.10,.90,-.01),(.15,.04,.03),.110,.135),.10)
+    # the long robe: deep folds to the ground, drawn flat over the bent knee
+    k=1-.9*np.exp(-((X+.10)**2+(Y-.56)**2*.6)*55); g=np.clip((1.02-Y)/.55,0,1); f=np.sin(a*12+.9*np.sin(Y*3.4+a*3)+Y*1.3); f=np.sign(f)*np.abs(f)**.8; d=smin(d,sk-(.026*f+.008*np.sin(a*27-Y*4+f))*g*k,.06)
+    ch=np.exp(-((Y-1.25)/.17)**2); d=d-.011*np.sin(X*70+Y*24*np.sign(X+.02)+1.5*np.sin(Y*9))*ch*np.clip(Z*12,0,1)                       # the breast of the robe
+    d=np.minimum(d,smax(np.abs(Y-1.085-.02*X)-.014,d-.012,.006))                                                                          # cord
+    # the mantle: over the left shoulder, round the back and across the front in hanging folds
+    u=Y-.62*X+.95*X*X-.10*np.sin(a*2.); w=np.sin(u*37+.7*np.sin(X*7+1)); w=np.sign(w)*np.abs(w)**.75; top=Y-(1.13+1.75*(X+.045)); top=np.where(Z<-.03,Y-1.43,top); hem=.43-.62*X+.035*np.sin(a*9)-.10*np.clip(-Z*5,0,1)
+    m=d-.036-.018*w*np.clip((Z+.08)*8,.15,1)-.013*np.sin(a*10+Y*2)*np.clip(1-(Z+.02)*9,.2,1); m=smax(m,top*.50,.022); m=smax(m,(hem-Y)*.82,.018); d=smin(d,m,.010)
+    e=chain(p,[(-.172,.97,.045),(-.07,1.085,.150),(.045,1.235,.165),(.120,1.385,.075),(.150,1.452,-.02),(.13,1.40,-.10)],[.034,.036,.034,.030,.026,.026],.03)-.007*np.sin((X-Y*.6)*110); d=smin(d,e,.018)                # the rolled upper edge
+    c=chain(p,[(.265,1.19,.03),(.285,.98,.06),(.275,.72,.05),(.25,.50,.04)],[.05,.062,.060,.022],.05)-.016*np.sin(X*80+Z*65+Y*3); d=smin(d,c,.03)    # the end of it falls from the left arm
+    # right arm with the torch, its sleeve slipped back
+    A=chain(p,[(-.172,1.430,0),(-.262,1.640,.015),(-.285,1.905,.045)],[.060,.046,.030],.025); S=chain(p,[(-.150,1.36,0),(-.205,1.50,.005),(-.238,1.585,.01)],[.085,.072,.060],.04)-.007*np.sin(Y*90+X*60); A=smin(A,S,.012); A=smin(A,ell(p,(-.288,1.955,.052),(.030,.042,.028)),.015)
+    for i in range(4): A=smin(A,cone(p,(-.305+.002*i,1.935+.017*i,.080),(-.268+.002*i,1.938+.017*i,.084),.0100,.0090),.005)
+    d=smin(d,A,.025); t=lambda y0,y1,r0,r1:cone(p,(-.289,y0,.056),(-.289,y1,.056),r0,r1); R=np.hypot(X+.289,Z-.056); T=t(1.86,2.085,.014,.024); disc=lambda y,h,r:np.maximum(R-r,np.abs(Y-y)-h)
+    T=np.minimum(T,disc(2.10,.010,.046)); T=np.minimum(T,disc(2.125,.016,.036)); T=np.minimum(T,np.maximum(disc(2.155,.016,.068),-disc(2.165,.012,.060))); T=np.minimum(T,disc(2.16,.03,.030)); T=np.minimum(T,np.maximum(np.maximum(disc(2.165,.006,.071),-disc(2.165,.02,.064)),-1)); d=np.minimum(d,T)
+    fl=ell(p,(-.289,2.235,.056),(.046,.066,.046)); fl=smin(fl,ell(p,(-.283,2.300,.056),(.024,.050,.024)),.02); d=np.minimum(d,fl-.006*np.sin(np.arctan2(X+.289,Z-.056)*5+Y*34))
+    # left arm round the tablet
+    A=chain(p,[(.172,1.430,0),(.268,1.185,.02),(.235,1.075,.190)],[.060,.050,.032],.025)-.004*np.sin(Y*85); A=smin(A,ell(p,(.222,1.065,.222),(.034,.024,.036)),.015); d=smin(d,A,.025)
+    B=rot(-.22,.42,-.16); d=np.minimum(d,box(p,(.245,1.185,.212),(.082,.145,.017),.004,B)); d=np.minimum(d,smax(box(p,(.245,1.185,.212),(.088,.151,.011),.004,B),-box(p,(.245,1.185,.212),(.074,.137,.03),.0,B),.003))
+    for i in range(4): d=smin(d,cone(p,(.170+.010*i,1.050+.002*i,.228),(.188+.014*i,1.062,.262),.0095,.0085),.005)
+    for x,z in((-.11,.155),(.10,.15)): d=smin(d,ell(p,(x,.020,z),(.040,.026,.080)),.015)
+    d=smax(d,-(Y-.004),.008); return np.minimum(d,np.minimum(box(p,(0,-.03,0),(.30,.035,.28),.01),box(p,(0,-.085,0),(.33,.025,.31),.01)))
+HEAD={'liberty':(headB,(-.33,1.50,-.16),(.33,2.07,.20),8600),'lion':(headL,(-.34,1.28,.06),(.34,1.96,.86),4200),'lion2':(headL,(-.34,1.28,.06),(.34,1.96,.86),900),'fortuna':(headF,(-.14,1.52,-.20),(.16,1.86,.19),3400),'emperor':(headE,(-.17,1.50,-.16),(.17,1.87,.20),3200),'bust':(headE,(-.17,1.50,-.16),(.17,1.87,.20),5200)}
 FIG=[('fortuna',fortuna,(-1.25,-.86,-.62),(1.25,2.72,.50),.0095,12000),('emperor',emperor,(-.72,-.07,-.52),(.52,1.98,.50),.0085,9000),('bust',bust,(-.32,1.04,-.34),(.32,1.92,.34),.0055,3000),('seahorse',seahorse,(-.60,.02,-1.50),(.60,2.42,1.38),.0125,7000),('horse',horse,(-.50,-.02,-1.60),(.50,2.95,1.00),.0125,7000),('horse2',horse,(-.50,-.02,-1.60),(.50,2.95,1.00),.016,1900),('emperor2',emperor,(-.72,-.07,-.52),(.52,1.98,.50),.012,2600),('seahorse2',seahorse,(-.60,.02,-1.50),(.60,2.42,1.38),.016,2000),('fortuna2',lambda p:np.minimum(fortuna(p),headF(p)),(-1.25,-.86,-.62),(1.25,2.72,.50),.014,3200)]
 def make(f,lo,hi,h,n,g=None):
     g0=f if g is None else g
@@ -224,7 +260,7 @@ def make(f,lo,hi,h,n,g=None):
     ao=np.ones(len(v),np.float32); k=.5
     for d in(.012,.03,.07,.15): ao-=k*np.clip(d-g(v+N*d),0,d)/d; k*=.62
     ao*=.82+.18*np.clip(N[:,1]*.5+.5,0,1); return v,N,np.clip(ao,0,1),t
-FIG+=[('lion',lion,(-.72,-.09,-.92),(.72,2.20,1.02),.0100,15000),('lion2',lion,(-.72,-.09,-.92),(.72,2.20,1.02),.014,3600)]; FILES={'marble':FIG[:-2],'lion':FIG[-2:]}
+FIG+=[('lion',lion,(-.72,-.09,-.92),(.72,2.20,1.02),.0100,15000),('lion2',lion,(-.72,-.09,-.92),(.72,2.20,1.02),.014,3600)]; FIG+=[('liberty',liberty,(-.44,-.13,-.40),(.44,2.40,.42),.0080,14000),('liberty2',lambda p:np.minimum(liberty(p),headB(p)),(-.44,-.13,-.40),(.44,2.40,.42),.011,3000)]; FILES={'marble':FIG[:-4],'lion':FIG[-4:-2],'liberty':FIG[-2:]}
 if __name__=='__main__':
     import pickle,os
     for file,fig in FILES.items():
