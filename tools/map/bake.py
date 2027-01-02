@@ -16,7 +16,7 @@ if BL: OUT+='/'+BL; os.makedirs(OUT,exist_ok=True)
 LON0,LAT0=-115.1730,36.1133; KX=111320*math.cos(math.radians(LAT0)); KY=110940
 X0,X1,Y0,Y1=-448,446,-530,520      # block edge, north up
 if BL: X0,X1,Y0,Y1=BLOCKS[BL][0],BLOCKS[BL][1],-BLOCKS[BL][3],-BLOCKS[BL][2]
-rng=np.random.default_rng(7 if HOME else 120 if BL=='o1' else 121 if BL=='w1' else 100+sorted(k for k in BLOCKS if k not in('o1','w1')).index(BL))
+rng=np.random.default_rng(7 if HOME else 120 if BL=='o1' else 121 if BL=='w1' else 122 if BL=='w2' else 100+sorted(k for k in BLOCKS if k not in('o1','w1','w2')).index(BL))
 def load(f):
     r=E.parse(f).getroot(); N={};T={}
     for n in r.iter('node'):
@@ -110,7 +110,7 @@ for t,ms in R:
         if HOME or (g.intersects(AREA) and o[0] not in {b['id'] for b in B}): addb(o[0],g.simplify(.12),t)
 if BL: # a building belongs to the block that holds its middle; towers inside a low outline stay as they are
     ALL=B; B=[b for b in B if AREA.contains(b['g'].centroid)]
-solid=unary_union([b['g'] for b in (ALL if BL in('o1','w1') else B) if b['b']<1 and not b['k']]+[Polygon(P(i)).buffer(0) for i in HIDE if BL and i in W and Polygon(P(i)).intersects(AREA)])
+solid=unary_union([b['g'] for b in (ALL if BL in('o1','w1','w2') else B) if b['b']<1 and not b['k']]+[Polygon(P(i)).buffer(0) for i in HIDE if BL and i in W and Polygon(P(i)).intersects(AREA)])
 water=[];pool=[]
 for i,(n,t) in W.items():
     if len(n)>3 and n[0]==n[-1] and (t.get('natural')=='water' or t.get('amenity')=='fountain' or t.get('leisure')=='swimming_pool'):
@@ -121,7 +121,7 @@ LAKE=water[0][1].simplify(.05) if HOME else Polygon()
 BV=unary_union([LineString(P(i)) for i,(n,t) in W.items() if 'Las Vegas Boulevard' in t.get('name','') and t.get('highway') in('primary','secondary','trunk') and len(n)>1])
 offS=lambda q:abs(q.x-10) if HOME else BV.distance(q)+4      # metres from the middle of the Strip
 main=unary_union([LineString(P(i)).buffer(w/2,cap_style='flat',join_style='round') for i,b,h,L,w,t in drive if b in('primary','secondary')]).buffer(1.2).buffer(-1.2)
-side=unary_union([LineString(P(i)).buffer(w/2,cap_style='round') for i,b,h,L,w,t in drive if b in(('unclassified','service','motorway') if BL=='w1' else ('unclassified','service'))]).buffer(1.5).buffer(-1.5)
+side=unary_union([LineString(P(i)).buffer(w/2,cap_style='round') for i,b,h,L,w,t in drive if b in(('unclassified','service','motorway') if BL in('w1','w2') else ('unclassified','service'))]).buffer(1.5).buffer(-1.5)
 road=unary_union([main,side.difference(solid.buffer(.4))]).difference(LAKE.buffer(2)).intersection(AREA).simplify(.06)
 road=unary_union([p for p in polys(road) if p.area>60])
 pools=[(i,g) for i,g in pool if g.difference(solid).area>.8*g.area and g.difference(road).area>.8*g.area]
@@ -181,13 +181,13 @@ for q in cross:
 # ---------------------------------------------------------------- footbridges, stairs
 HB=6.4; deckw=[]; hn={}
 for i,t in foot.items():
-    if t.get('bridge')=='yes' and t.get('highway')!='steps' and BL!='w1':
+    if t.get('bridge')=='yes' and t.get('highway')!='steps' and BL not in('w1','w2'):
         for n in W[i][0]: hn[n]=HB
 decks=[]; dl=[]
 for i,t in foot.items():
     if t.get('bridge')=='yes' and t.get('highway') in('footway','corridor','pedestrian'):
         g=LineString(P(i)); 
-        if g.length>.8 and BL!='w1': dl.append(g)
+        if g.length>.8 and BL not in('w1','w2'): dl.append(g)
 deck=unary_union([g.buffer(2.5,cap_style='square',join_style='mitre') for g in dl]).difference(solid.buffer(.05)).intersection(AREA.buffer(-1)); deck=unary_union([p.simplify(.05) for p in polys(deck) if p.area>12])
 stairs=[]
 dn=[Point(N[n]) for n in hn]; 
@@ -226,6 +226,9 @@ for _,g in pools: fill(g,180)
 fill(LAKE,180); fill(LAKE.buffer(.7).difference(LAKE),255); fill(solid,255)
 if BL=='w1': # walls of the bridge over the freeway; the roads below end at them
     for z in(2185.5,2212.5): fill(box(-776,-z-.4,-611,-z+.4),255)
+if BL=='w2': # the same where the cross street passes over the freeway; freeway pieces and the walls go to the game through block.json
+    FWY=unary_union([LineString(P(i)).buffer(w/2+1.5,cap_style='flat') for i,b,h,L,w,t in drive if b=='motorway' and not h.endswith('_link')]); CS=unary_union([LineString(P(i)).buffer(w/2,cap_style='flat',join_style='round') for i,b,h,L,w,t in drive if b=='primary' and 'Flamingo' in t.get('name','')]).buffer(6).buffer(-5)
+    WAL=CS.exterior.intersection(FWY) if CS.geom_type=='Polygon' else unary_union([p.exterior for p in polys(CS)]).intersection(FWY); WAL=[g for g in ([WAL] if WAL.geom_type=='LineString' else WAL.geoms) if g.length>3]; fill(unary_union([g.buffer(.4) for g in WAL]),255); print('walls',[[round(c) for q in g.coords for c in (q[0],-q[1])] for g in WAL])
 cv2.imwrite(OUT+'/walk.png',grid)
 
 # ---------------------------------------------------------------- trees and street furniture
@@ -286,7 +289,7 @@ for p in polys(main.buffer(.55)):
 print('trees',len(TR),'lamps',len(LP),'bollards',len(BO),'marks',len(MK))
 
 # ---------------------------------------------------------------- traffic graph: ways cut where they meet
-dr=[(i,b,h,L,w,t) for i,b,h,L,w,t in drive if b in('primary','secondary') and not (BL=='w1' and t.get('name') in('Dean Martin Drive','Frank Sinatra Drive'))]
+dr=[(i,b,h,L,w,t) for i,b,h,L,w,t in drive if b in('primary','secondary') and not (BL in('w1','w2') and t.get('name') in('Dean Martin Drive','Frank Sinatra Drive'))]
 use={}
 for i,*_ in dr:
     for n in W[i][0]: use[n]=use.get(n,0)+1
@@ -319,7 +322,7 @@ for i,t in foot.items():
     for a,b in zip(W[i][0],W[i][0][1:]):
         pa,pb=N[a],N[b]
         if not(AREA.buffer(-3).contains(Point(pa)) and AREA.buffer(-3).contains(Point(pb))): continue
-        l=LineString([pa,pb]); br=t.get('bridge')=='yes' and BL!='w1'; st=t.get('highway')=='steps'
+        l=LineString([pa,pb]); br=t.get('bridge')=='yes' and BL not in('w1','w2'); st=t.get('highway')=='steps'
         if not br and (l.buffer(.5).intersection(solid).area>.3): continue
         if not br and not st and l.intersection(main).length>2: continue     # across the big roads people take the bridges
         za=HB if a in hn else 0; zb=HB if b in hn else 0
@@ -390,6 +393,7 @@ D=dict(b=[X0,-Y1,X1,-Y0],road=tri(road),curb=[ring(r) for p in polys(road) for r
   b_=[],trees=[c for t in TR if not any(abs(t[0]-x)<.12 and abs(t[1]-z)<.12 for x,z in SIGNGAP) for c in t],lamps=[c for t in LP for c in t],boll=[c for t in BO for c in t],seg=seg,sig=sigs,pn=pnodes,pe=PE,jets=fount,HB=HB)
 for b in sorted(B,key=lambda b:-b['g'].area):
     for p in polys(b['g']): D['b_'].append(dict(i=b['id'],s=b['s'],h=round(b['h'],1),b=round(b['b'],1),k=b['k'],r=[ring(p.exterior)]+[ring(r) for r in p.interiors],t=tri(p)['i']))
+if BL=='w2': D['wall']=[[round(float(c),2) for q in g.coords for c in (q[0],-q[1])] for g in WAL]
 if BL: # low planting is scattered here, the game only draws it
     bu=[]; bg=np.zeros_like(grid); fill(beds.buffer(-.7),1,bg)
     for _ in range(60000):
