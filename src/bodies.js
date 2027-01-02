@@ -1,6 +1,6 @@
 /* Solid bodies on the ground, seen from above: boxes for cars, circles for trunks and posts. Who touches whom, how deep, and what a blow does to both.
    Pure arithmetic: used by the player's car (drive.js), by the traffic (traffic.js) and by tools/solid.mjs. Heading h looks along (sin h, cos h); metres, seconds, tons. */
-export const MASS = { sedan: 1.6, taxi: 1.7, police: 1.9, limo: 2.8, sport: 1.45, muscle: 1.8, hyper: 1.4, moto: 0.32, suv: 2.3, bus: 13, hatch: 1.15, lumo: 1.9, coupe: 1.5, roadster: 1.3, gt: 1.65, wedge: 1.4, orbita: 1.3, pickup: 2.4, van: 2.3, regent: 2.7, magnat: 2.2, classic: 2.0, reina: 1.8, rusty: 1.0, duna: 0.8, chopper: 0.38, kobra: 0.28, piccola: 0.2 };
+export const MASS = { sedan: 1.6, taxi: 1.7, police: 1.9, limo: 2.8, sport: 1.45, muscle: 1.8, hyper: 1.4, moto: 0.32, suv: 2.3, bus: 13, hatch: 1.15, lumo: 1.9, coupe: 1.5, roadster: 1.3, gt: 1.65, wedge: 1.4, orbita: 1.3, pickup: 2.4, van: 2.3, regent: 2.7, magnat: 2.2, classic: 2.0, reina: 1.8, rusty: 1.0, duna: 0.8, chopper: 0.38, kobra: 0.28, piccola: 0.2, lord: 2.6, duke: 2.2, halden: 1.7, falk: 1.45, kaiser: 2.1, fels: 2.6, corsa: 1.45, spider: 1.5, raijin: 1.7, mast: 3.9, baja: 2.9, king: 6, bagger: 0.42, furia: 0.27, atlas: 0.34, triton: 0.55 };
 const O = { d: 0, nx: 0, nz: 0 };
 /* two boxes with half length and half width. Gives the depth (0 when apart) and in O the way out for the first */
 export function sat(ax, az, ah, al, aw, bx, bz, bh, bl, bw) {

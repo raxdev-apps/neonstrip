@@ -35,7 +35,12 @@ with sync_playwright() as p:
     def run(sec):
         for _ in range(int(sec * 30 / 60)): step(60)
     for stake, k, rnd, wins in [(50, '0', 0.001, True), (100, '0', 0.999, False), (10, '1', 0.999, True)]:
-        t, a = bet(stake, k, rnd); b1 = money(); pay = int(t.split('$')[-1]); step(20); ok(f'vložek ${stake} odštet, med dvobojem ni stave', a - b1 == stake and 'Stavi' not in act(), (t, a, b1, act())); run(10); q = g.evaluate('()=>[NS.room().box.on,...NS.room().box.hp]'); ok('dvoboj teče, oba prejemata udarce', q[0] and 0 < q[1] < 1 and 0 < q[2] < 1, q); pic('r2'); run(21); q = g.evaluate('()=>[NS.room().box.win,...NS.room().box.hp,NS.state.met.ring]'); c = money(); ok('konec: ' + ('zmaga izplačana' if wins else 'izgubljeno'), q[0] == (0 if rnd < .5 else 1) and q[2 - q[0]] == 0 and q[1 + q[0]] > .1 and c - b1 == (pay if wins else 0) and q[3] is None, (q, b1, c, pay)); pic('r3'); run(8); ok('po zmagi spet vadita', not g.evaluate('()=>NS.room().box.on'))
+        t, a = bet(stake, k, rnd); b1 = money(); pay = int(t.split('$')[-1]); step(20); ok(f'vložek ${stake} odštet, med dvobojem ni stave', a - b1 == stake and 'Stavi' not in act(), (t, a, b1, act())); run(10)
+        for _ in range(8):  # who hits first is chance
+            q = g.evaluate('()=>[NS.room().box.on,...NS.room().box.hp]')
+            if q[1] < 1 and q[2] < 1: break
+            run(2)
+        q = g.evaluate('()=>[NS.room().box.on,...NS.room().box.hp]'); ok('dvoboj teče, oba prejemata udarce', q[0] and 0 < q[1] < 1 and 0 < q[2] < 1, q); pic('r2'); run(21); q = g.evaluate('()=>[NS.room().box.win,...NS.room().box.hp,NS.state.met.ring]'); c = money(); ok('konec: ' + ('zmaga izplačana' if wins else 'izgubljeno'), q[0] == (0 if rnd < .5 else 1) and q[2 - q[0]] == 0 and q[1 + q[0]] > .1 and c - b1 == (pay if wins else 0) and q[3] is None, (q, b1, c, pay)); pic('r3'); run(8); ok('po zmagi spet vadita', not g.evaluate('()=>NS.room().box.on'))
     a = money(); tap('#b-act') if 'Stavi' in act() else bet(10, 'w', .3); g.wait_for_timeout(150)
     if g.evaluate("()=>!!document.querySelector('.card [data-b=\"w\"]')"): tap('.card [data-b="w"]')
     step(30); ok('samo gledanje je zastonj', money() == a and g.evaluate('()=>NS.room().box.on'))

@@ -69,4 +69,4 @@ export function tidy(o) {
 }
 
 /* fronts of the car showrooms: x, z of the door, half the width. No cloth awnings there */
-export const SHOW_AT = [[-34.2, 405, 13.5], [-30.6, 847.3, 15], [29.6, -490, 14]];
+export const SHOW_AT = [[-34.2, 405, 13.5], [-30.6, 847.3, 15], [29.6, -490, 14], [-33.8, 356, 14], [28.3, -316, 15]];
