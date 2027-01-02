@@ -16,7 +16,7 @@ export function createSky(scene, renderer, low) {
       void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(uHor,uTop,pow(smoothstep(-.02,.62,y),.62)); float s=max(dot(v,uSunDir),0.); c+=uSunColor*uSun*(pow(s,4.)*.05+pow(s,28.)*.13); 
         if(uStars>.01&&y>.05){ vec2 g=v.xz/(y+.35)*150.; float r=h21(floor(g)); c+=vec3(.8,.9,1.)*uStars*step(.9955,r)*(1.-smoothstep(.05,.36,length(fract(g)-.5)))*(r-.995)*90.*smoothstep(.1,.5,y); }
         if(y>.01){ vec2 q=v.xz/(y+.16); q=vec2(q.x*.55+q.y*.2,q.y*1.9-q.x*.5)*.8+uTime*.0012; float n=fbm(q),m=smoothstep(.62-uCl*.35,.98,n+.16)*smoothstep(.01,.2,y); float li=clamp((n-fbm(q+uSunDir.xz*.2))*3.+.6,0.,1.); vec3 cc=mix(uHor*.72,mix(vec3(1.02),uSunColor*1.25,.45)*max(.03,min(1.,uSun*.42)),li)+uSunColor*uSun*pow(s,8.)*.25; c=mix(c,cc,m*.62*(1.-uNight*.75)); }
-        c+=uSunColor*(smoothstep(.99965,.9998,s)*uSun*14.+pow(s,900.)*uSun*2.); c+=vec3(.50,.32,.24)*uNight*exp(-y*8.)*.17; gl_FragColor=vec4(c,1.);
+        c+=uSunColor*(smoothstep(.99965,.9998,s)*uSun*14.+pow(s,900.)*uSun*2.); /* the glow of the city over the roofs */ c+=(vec3(.58,.34,.30)*exp(-y*10.)*.17+vec3(.17,.08,.34)*exp(-y*3.6)*.10)*uNight; gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
