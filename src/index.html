@@ -18,10 +18,10 @@
   <button id="goal" class="g"></button>
   <div id="duel" class="g" hidden><p><b></b><i></i></p><p><b></b><i></i></p></div>
   <div id="right"><canvas id="mini" width="232" height="232" aria-label="Mapa"></canvas>
-    <button class="ib g" data-a="menu" aria-label="Meni"></button><button class="ib g" data-a="map" aria-label="Zemljevid"></button><button class="ib g" data-a="radio" aria-label="Radio"></button><button class="ib g" data-a="hour" aria-label="Čas dneva"></button><button class="ib g" data-a="drone" aria-label="Pogled iz zraka"></button><button class="ib g" data-a="photo" aria-label="Foto način"></button></div>
+    <button class="ib g" data-a="menu" aria-label="Meni"></button><button class="ib g mo" data-a="map" aria-label="Zemljevid"></button><button class="ib g" data-a="radio" aria-label="Radio"></button><button class="ib g mo" data-a="hour" aria-label="Čas dneva"></button><button class="ib g mo" data-a="drone" aria-label="Pogled iz zraka"></button><button class="ib g" data-a="photo" aria-label="Foto način"></button></div>
   <div id="stick"><i></i></div>
   <div id="dmg" hidden><svg viewBox="0 0 44 84" width="40" height="76"><path data-z="f" d="M10 20Q10 4 22 4T34 20z"/><path data-z="b" d="M10 66H34V74Q34 80 28 80H16Q10 80 10 74z"/><path data-z="l" d="M9 22H16V64H9z"/><path data-z="r" d="M28 22H35V64H28z"/><rect data-z="e" x="17" y="9" width="10" height="9" rx="2"/><path data-z="c" d="M18 28H26V58H18z"/><rect data-z="0" x="3" y="14" width="5" height="13" rx="2"/><rect data-z="1" x="36" y="14" width="5" height="13" rx="2"/><rect data-z="2" x="3" y="58" width="5" height="13" rx="2"/><rect data-z="3" x="36" y="58" width="5" height="13" rx="2"/></svg></div>
-  <div id="speedo" hidden><b>0</b><span>mph</span></div>
+  <div id="speedo" hidden><svg viewBox="0 0 112 112"><path d="M27.700 84.300A40 40 0 1 1 84.300 84.300"/><path class="ar" d="M27.700 84.300A40 40 0 1 1 84.300 84.300"/></svg><b>0</b><span>mph</span></div>
   <div id="btns"><button id="b-act" class="g" hidden></button><button id="b-run" class="rb g" data-h="run"></button><button id="b-nos" class="rb g" data-h="nos" aria-label="Nitro" hidden></button><button id="b-hand" class="rb g" data-h="hand" aria-label="Ročna zavora" hidden></button><button id="b-brk" class="rb g" data-h="brk" aria-label="Zavora" hidden></button><button id="b-gas" class="rb g" data-h="gas" aria-label="Plin" hidden></button></div>
 </div>
 <button id="unphoto" class="g" hidden></button>
@@ -37,7 +37,7 @@
   <button id="now" hidden></button>
   <div class="tt"><h1><img id="znak" src="img/ui/znak.webp" alt="Neon Strip" fetchpriority="high"></h1><p id="t-line"></p>
   <div id="t-go"><div class="who"><button data-w="f"></button><button data-w="m"></button></div><button id="play" onclick="if(!window.NS)window.NS_GO=1,this.classList.add('wait')"><span class="ld"><i id="t-k"></i><i id="t-n"></i></span><i class="face"></i><b id="p-t"></b></button></div></div>
-  <footer><a href="https://raxdevlab.com/" target="_blank" rel="noopener">by RAXDEV</a><span id="t-osm"></span></footer></section>
+  <footer><a href="https://raxdevlab.com/" target="_blank" rel="noopener" class="by">by <b>RAXDEV<i>LAB</i></b></a><span id="t-osm"></span></footer></section>
 <!-- @js -->
 </body>
 </html>
